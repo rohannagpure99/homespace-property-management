@@ -1,0 +1,123 @@
+/* HomeSpace Terms & Conditions — all styles stay inside this page. */
+.terms-page {
+  --terms-bg: #f5f8fd;
+  --terms-card: #ffffff;
+  --terms-text: #172b4a;
+  --terms-muted: #64748b;
+  --terms-border: #e1e8f2;
+  --terms-blue: #286ff0;
+  min-height: 100vh;
+  background: var(--terms-bg);
+  color: var(--terms-text);
+}
+
+.terms-page * { box-sizing: border-box; }
+.terms-container { width: min(1160px, calc(100% - 40px)); margin: 0 auto; }
+
+/* Header */
+.terms-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #ffffff;
+  background: linear-gradient(115deg, #0e2345 0%, #183d71 70%, #2859a0 100%);
+}
+
+.terms-hero::before,
+.terms-hero::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.terms-hero::before { width: 390px; height: 390px; right: -110px; top: -150px; }
+.terms-hero::after { width: 230px; height: 230px; right: 170px; bottom: -175px; }
+.terms-hero-inner { position: relative; z-index: 1; padding: 88px 0 82px; animation: terms-rise .65s ease both; }
+.terms-kicker { color: #9cc4ff; font-size: .78rem; font-weight: 800; letter-spacing: .15em; }
+.terms-hero h1 { margin: 16px 0; color: #ffffff; font-size: clamp(2.4rem, 5vw, 4.3rem); line-height: 1.1; font-weight: 800; }
+.terms-hero p { max-width: 650px; margin: 0; color: #e0eafa; font-size: 1.06rem; line-height: 1.75; }
+.terms-hero-meta { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 26px; color: #c6d9f6; font-size: .88rem; }
+
+/* Two-column layout with a sticky table of contents */
+.terms-layout { display: grid; grid-template-columns: 265px minmax(0,1fr); align-items: start; gap: 42px; padding: 60px 0 90px; }
+.terms-sidebar { position: sticky; top: 90px; }
+.terms-sidebar-card { padding: 22px 12px; background: var(--terms-card); border: 1px solid var(--terms-border); border-radius: 18px; box-shadow: 0 12px 35px rgba(20,45,85,.035); }
+.terms-sidebar-title { margin: 0 12px 14px; color: var(--terms-muted); font-size: .72rem; font-weight: 800; letter-spacing: .12em; }
+.terms-sidebar nav { display: flex; flex-direction: column; gap: 3px; }
+.terms-nav-link { display: flex; align-items: baseline; gap: 10px; padding: 10px 12px; border-radius: 10px; color: var(--terms-muted); font-size: .89rem; font-weight: 600; text-decoration: none; transition: background .2s ease, color .2s ease; }
+.terms-nav-link span { color: var(--terms-blue); font-size: .73rem; font-weight: 800; }
+.terms-nav-link:hover, .terms-nav-link.is-active { color: var(--terms-blue); background: rgba(40,111,240,.09); }
+
+/* Main content and introductory note */
+.terms-content { min-width: 0; }
+.terms-notice { display: flex; gap: 16px; align-items: flex-start; padding: 24px; margin-bottom: 18px; border: 1px solid #bcd4ff; border-radius: 17px; background: #eaf2ff; }
+.terms-notice-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; background: #d3e4ff; color: #1b5dce; font-size: 1.6rem; }
+.terms-notice h2 { margin: 0 0 8px; color: #16376b; font-size: 1.15rem; }
+.terms-notice p { margin: 0; color: #415e85; line-height: 1.75; }
+.terms-notice a { color: #1555c5; font-weight: 700; }
+
+/* Each legal section is a separate, readable card. */
+.terms-section { scroll-margin-top: 105px; margin-bottom: 18px; padding: 32px 35px; background: var(--terms-card); border: 1px solid var(--terms-border); border-radius: 18px; box-shadow: 0 8px 30px rgba(20,45,85,.025); animation: terms-rise .55s ease both; }
+.terms-section-number { color: var(--terms-blue); font-size: .73rem; font-weight: 800; letter-spacing: .11em; }
+.terms-section h2 { margin: 10px 0 16px; color: var(--terms-text); font-size: clamp(1.3rem,2.3vw,1.75rem); line-height: 1.3; }
+.terms-section p, .terms-section li { color: var(--terms-muted); font-size: .96rem; line-height: 1.85; }
+.terms-section p { margin: 0 0 14px; }
+.terms-section p:last-child { margin-bottom: 0; }
+.terms-section ul { margin: 0 0 14px; padding-left: 23px; }
+.terms-section li { margin-bottom: 8px; padding-left: 4px; }
+.terms-section strong { color: var(--terms-text); }
+
+/* Contact card */
+.terms-contact-box { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 23px; margin-top: 20px; border: 1px solid var(--terms-border); border-radius: 14px; background: var(--terms-bg); }
+.terms-contact-box p { margin: 5px 0 0; }
+.terms-contact-button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex-shrink: 0; padding: 12px 18px; border-radius: 11px; background: var(--terms-blue); color: #ffffff; font-weight: 750; text-decoration: none; transition: background .2s ease, transform .2s ease; }
+.terms-contact-button:hover { background: #1555c5; color: #ffffff; transform: translateY(-2px); }
+.terms-review-note { margin: 22px 4px 0; color: var(--terms-muted); font-size: .84rem; line-height: 1.7; }
+
+@keyframes terms-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Dark mode follows the same theme selectors as other HomeSpace pages. */
+.dark .terms-page,
+.dark-mode .terms-page,
+[data-theme="dark"] .terms-page {
+  --terms-bg: #101b2c;
+  --terms-card: #1d2b41;
+  --terms-text: #eef4ff;
+  --terms-muted: #b5c3d8;
+  --terms-border: #334761;
+}
+.dark .terms-notice,
+.dark-mode .terms-notice,
+[data-theme="dark"] .terms-notice { background: #1c3558; border-color: #355782; }
+.dark .terms-notice h2,
+.dark-mode .terms-notice h2,
+[data-theme="dark"] .terms-notice h2 { color: #eef4ff; }
+.dark .terms-notice p,
+.dark-mode .terms-notice p,
+[data-theme="dark"] .terms-notice p { color: #c0d2eb; }
+.dark .terms-notice a,
+.dark-mode .terms-notice a,
+[data-theme="dark"] .terms-notice a { color: #9cc4ff; }
+
+/* Tablet and phone layouts */
+@media (max-width: 880px) {
+  .terms-layout { grid-template-columns: 1fr; gap: 24px; padding-top: 34px; }
+  .terms-sidebar { position: static; }
+  .terms-sidebar-card nav { flex-direction: row; flex-wrap: wrap; }
+  .terms-nav-link { padding: 9px 12px; }
+}
+@media (max-width: 600px) {
+  .terms-container { width: calc(100% - 30px); }
+  .terms-hero-inner { padding: 60px 0; }
+  .terms-section { padding: 24px 20px; }
+  .terms-notice { padding: 20px; }
+  .terms-contact-box { flex-direction: column; align-items: flex-start; }
+  .terms-contact-button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terms-page *, .terms-page *::before, .terms-page *::after { animation: none !important; transition: none !important; }
+}

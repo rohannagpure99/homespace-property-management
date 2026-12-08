@@ -1,0 +1,530 @@
+
+/* ==========================================
+   HomeSpace - Commission Management
+   Super Admin Dashboard
+   ========================================== */
+
+/* 1. Main page */
+.home-commissions {
+  width: 100%;
+  padding: 28px;
+  color: #183452;
+  box-sizing: border-box;
+}
+
+.home-commissions * {
+  box-sizing: border-box;
+}
+
+/* 2. Page heading */
+.home-commissions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.home-commissions-header h2 {
+  margin: 0 0 7px;
+  font-size: 27px;
+  color: #122d50;
+}
+
+.home-commissions-header p {
+  margin: 0;
+  font-size: 14px;
+  color: #718199;
+}
+
+.home-commissions-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 3. Common buttons */
+.home-commissions-primary,
+.home-commissions-outline {
+  padding: 10px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.home-commissions-primary {
+  color: white;
+  background: #245caa;
+  border: 1px solid #245caa;
+}
+
+.home-commissions-primary:hover {
+  background: #194b90;
+}
+
+.home-commissions-outline {
+  color: #245caa;
+  background: white;
+  border: 1px solid #cdd9e9;
+}
+
+.home-commissions-outline:hover {
+  background: #eef4fd;
+}
+
+.home-commissions-primary:disabled,
+.home-commissions-outline:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 4. Testing mode bar */
+.home-commissions-testbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px 18px;
+  margin-bottom: 18px;
+  background: #f3f7fd;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+}
+
+.home-commissions-testbar label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.home-commissions-testbar span {
+  color: #536987;
+  font-size: 12px;
+}
+
+/* 5. Demo commission generation panel */
+.home-commissions-testpanel {
+  background: white;
+  border: 1px solid #dce6f3;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 22px;
+}
+
+.home-commissions-testpanel h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.home-commissions-testpanel p {
+  color: #718199;
+  font-size: 13px;
+}
+
+.home-commissions-testcontrols {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+
+.home-commissions-testcontrols select {
+  padding: 10px 12px;
+  border: 1px solid #cbd8ea;
+  border-radius: 8px;
+  background: white;
+  color: #183452;
+  min-width: 170px;
+}
+
+/* 6. Dashboard summary cards */
+.home-commissions-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.home-commissions-stat {
+  background: white;
+  border: 1px solid #e0e8f2;
+  border-radius: 13px;
+  padding: 20px 22px;
+}
+
+.home-commissions-stat span {
+  display: block;
+  font-size: 13px;
+  color: #718199;
+  margin-bottom: 10px;
+}
+
+.home-commissions-stat strong {
+  font-size: 29px;
+  color: #173d6c;
+}
+
+/* 7. Total allocated commissions */
+.home-commissions-info {
+  padding: 17px 20px;
+  margin-bottom: 20px;
+  background: #f3f7fd;
+  border: 1px solid #dce6f3;
+  border-radius: 11px;
+}
+
+.home-commissions-info strong {
+  font-size: 16px;
+  color: #183452;
+}
+
+.home-commissions-info p {
+  margin: 7px 0 0;
+  color: #718199;
+  font-size: 12px;
+}
+
+/* 8. Error and success messages */
+.home-commissions-error {
+  background: #fff0f0;
+  border: 1px solid #f0c9ce;
+  color: #a02c38;
+  border-radius: 9px;
+  padding: 13px 16px;
+  margin-bottom: 15px;
+}
+
+.home-commissions-message {
+  background: #eaf7ef;
+  border: 1px solid #bde6cd;
+  color: #146c3d;
+  border-radius: 9px;
+  padding: 13px 16px;
+  margin-bottom: 15px;
+}
+
+/* 9. Commission table panel */
+.home-commissions-panel {
+  background: white;
+  border: 1px solid #e0e8f2;
+  border-radius: 13px;
+  padding: 23px;
+}
+
+.home-commissions-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.home-commissions-toolbar h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+.home-commissions-toolbar p {
+  margin: 0;
+  color: #718199;
+  font-size: 13px;
+}
+
+/* 10. Search and filters */
+.home-commissions-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.home-commissions-filters input,
+.home-commissions-filters select {
+  padding: 10px 12px;
+  border: 1px solid #ccd8e8;
+  border-radius: 8px;
+  background: white;
+  color: #183452;
+  font-size: 13px;
+}
+
+/* 11. Commission records table */
+.home-commissions-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e0e8f2;
+  border-radius: 10px;
+}
+
+.home-commissions-table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.home-commissions-table th,
+.home-commissions-table td {
+  padding: 15px 13px;
+  border-bottom: 1px solid #e9eef6;
+  font-size: 13px;
+}
+
+.home-commissions-table th {
+  background: #f3f7fd;
+  color: #536987;
+}
+
+.home-commissions-table td {
+  color: #203a60;
+}
+
+/* 12. Commission status labels */
+.home-commissions-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.status-pending {
+  background: #fff4db;
+  color: #936600;
+}
+
+.status-approved {
+  background: #e7f0ff;
+  color: #245caa;
+}
+
+.status-paid {
+  background: #e5f7eb;
+  color: #187343;
+}
+
+/* 13. Empty table message */
+.home-commissions-empty {
+  text-align: center;
+  padding: 45px 15px;
+  color: #718199;
+}
+
+.home-commissions-empty h3 {
+  color: #183452;
+}
+
+/* 14. Popup background */
+.home-commissions-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(10, 29, 52, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+/* 15. Popup container */
+.home-commissions-modal {
+  background: white;
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 15px;
+  padding: 25px;
+}
+
+.home-commissions-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.home-commissions-modal-header h3 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.home-commissions-close {
+  width: 35px;
+  height: 35px;
+  background: #edf2f9;
+  border: none;
+  border-radius: 8px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* 16. Commission details */
+.home-commissions-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-commissions-details p {
+  margin: 0;
+  padding: 14px;
+  background: #f3f7fd;
+  border-radius: 9px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* 17. Testing action buttons */
+.home-commissions-testactions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+}
+
+.home-commissions-testactions h4 {
+  margin: 0;
+}
+
+.home-commissions-testactions input[type="text"] {
+  width: 100%;
+  padding: 11px;
+  border: 1px solid #cbd8ea;
+  border-radius: 8px;
+}
+
+.home-commissions-testactions label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 13px;
+}
+
+/* 18. Rental commission calculator */
+.home-commissions-calculator-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.home-commissions-calculator-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.home-commissions-calculator-form input,
+.home-commissions-calculator-form select {
+  padding: 11px;
+  border: 1px solid #cbd8ea;
+  border-radius: 8px;
+  background: white;
+  color: #183452;
+}
+
+.home-commissions-calculation {
+  background: #f3f7fd;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.home-commissions-calculation p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 11px 0;
+  font-size: 14px;
+}
+
+.home-commissions-calculation strong {
+  color: #173d6c;
+  text-align: right;
+}
+
+.home-commissions-calculation hr {
+  border: 0;
+  border-top: 1px solid #dce6f3;
+  margin: 16px 0;
+}
+
+.home-commissions-help {
+  color: #718199;
+  font-size: 12px;
+  margin-top: 15px;
+}
+
+/* 19. Popup footer */
+.home-commissions-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 22px;
+}
+
+/* 20. Tablet responsive layout */
+@media (max-width: 1100px) {
+  .home-commissions-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 21. Mobile responsive layout */
+@media (max-width: 700px) {
+  .home-commissions {
+    padding: 15px;
+  }
+
+  .home-commissions-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-commissions-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .home-commissions-panel {
+    padding: 15px;
+  }
+
+  .home-commissions-details,
+  .home-commissions-calculator-form {
+    grid-template-columns: 1fr;
+  }
+
+  .home-commissions-testcontrols {
+    flex-direction: column;
+  }
+
+  .home-commissions-testcontrols select,
+  .home-commissions-testcontrols button {
+    width: 100%;
+  }
+}
+
+/* Manual amount input for rental and sale testing */
+.home-commissions-testcontrols input[type="number"] {
+  min-width: 190px;
+  padding: 10px 12px;
+  border: 1px solid #cbd8ea;
+  border-radius: 8px;
+  background: white;
+  color: #183452;
+  font-size: 14px;
+}

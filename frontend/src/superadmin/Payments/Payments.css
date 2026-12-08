@@ -1,0 +1,450 @@
+
+/* ==========================================
+   HomeSpace - Payment Management
+   Super Admin Dashboard
+   ========================================== */
+
+/* 1. Main page layout */
+.home-payments {
+  width: 100%;
+  padding: 28px;
+  color: #183452;
+  box-sizing: border-box;
+}
+
+.home-payments * {
+  box-sizing: border-box;
+}
+
+/* 2. Page heading */
+.home-payments-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.home-payments-header h2 {
+  margin: 0 0 7px;
+  font-size: 27px;
+  color: #122d50;
+}
+
+.home-payments-header p {
+  margin: 0;
+  color: #718199;
+  font-size: 14px;
+}
+
+.home-payments-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 3. Common buttons */
+.home-payments-primary,
+.home-payments-outline {
+  padding: 10px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.home-payments-primary {
+  color: #fff;
+  background: #245caa;
+  border: 1px solid #245caa;
+}
+
+.home-payments-primary:hover {
+  background: #194b90;
+}
+
+.home-payments-outline {
+  color: #245caa;
+  background: #fff;
+  border: 1px solid #cdd9e9;
+}
+
+.home-payments-outline:hover {
+  background: #eef4fd;
+}
+
+.home-payments-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 4. Testing sandbox section */
+.home-payments-testbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px 18px;
+  margin-bottom: 20px;
+  background: #f3f7fd;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+}
+
+.home-payments-testbar label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.home-payments-testbar span {
+  color: #536987;
+  font-size: 12px;
+}
+
+/* 5. Payment summary cards */
+.home-payments-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.home-payments-stat {
+  background: #fff;
+  border: 1px solid #e0e8f2;
+  border-radius: 13px;
+  padding: 20px 22px;
+}
+
+.home-payments-stat span {
+  display: block;
+  color: #718199;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+.home-payments-stat strong {
+  font-size: 29px;
+  color: #173d6c;
+}
+
+/* 6. Payment information summary */
+.home-payments-info {
+  padding: 17px 20px;
+  margin-bottom: 20px;
+  background: #f3f7fd;
+  border: 1px solid #dce6f3;
+  border-radius: 11px;
+}
+
+.home-payments-info strong {
+  font-size: 16px;
+}
+
+.home-payments-info p {
+  margin: 7px 0 0;
+  color: #718199;
+  font-size: 12px;
+}
+
+/* 7. Error message */
+.home-payments-error {
+  background: #fff0f0;
+  border: 1px solid #f0c9ce;
+  color: #a02c38;
+  border-radius: 9px;
+  padding: 13px 16px;
+  margin-bottom: 15px;
+}
+
+/* 8. Payment records panel */
+.home-payments-panel {
+  background: #fff;
+  border: 1px solid #e0e8f2;
+  border-radius: 13px;
+  padding: 23px;
+}
+
+.home-payments-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.home-payments-toolbar h3 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+.home-payments-toolbar p {
+  margin: 0;
+  color: #718199;
+  font-size: 13px;
+}
+
+/* 9. Search and filter controls */
+.home-payments-filters {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.home-payments-filters input,
+.home-payments-filters select {
+  padding: 10px 12px;
+  border: 1px solid #ccd8e8;
+  border-radius: 8px;
+  background: #fff;
+  color: #183452;
+  font-size: 13px;
+}
+
+/* 10. Payment records table */
+.home-payments-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid #e0e8f2;
+  border-radius: 10px;
+}
+
+.home-payments-table {
+  width: 100%;
+  min-width: 950px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.home-payments-table th,
+.home-payments-table td {
+  padding: 15px 13px;
+  border-bottom: 1px solid #e9eef6;
+  font-size: 13px;
+}
+
+.home-payments-table th {
+  background: #f3f7fd;
+  color: #536987;
+}
+
+.home-payments-table td {
+  color: #203a60;
+}
+
+/* 11. Payment status badges */
+.home-payments-status {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Pending payment */
+.home-payments-status.status-pending {
+  background: #fff4db;
+  color: #936600;
+}
+
+/* Successful payment */
+.home-payments-status.status-success {
+  background: #e5f7eb;
+  color: #187343;
+}
+
+/* Failed payment */
+.home-payments-status.status-failed {
+  background: #fff0f0;
+  color: #a02c38;
+}
+
+/* 12. Empty payment table */
+.home-payments-empty {
+  text-align: center;
+  padding: 45px 15px;
+  color: #718199;
+}
+
+.home-payments-empty h3 {
+  color: #183452;
+}
+
+/* 13. Popup background */
+.home-payments-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(10, 29, 52, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* 14. Payment details popup */
+.home-payments-modal {
+  background: #fff;
+  width: 100%;
+  max-width: 720px;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 15px;
+  padding: 25px;
+}
+
+.home-payments-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.home-payments-modal-header h3 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.home-payments-close {
+  width: 35px;
+  height: 35px;
+  background: #edf2f9;
+  border: 0;
+  border-radius: 8px;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* 15. Payment details information */
+.home-payments-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-payments-details p {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  background: #f3f7fd;
+  border-radius: 9px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.home-payments-details p span {
+  color: #718199;
+}
+
+.home-payments-details p strong {
+  font-size: 14px;
+}
+
+/* 16. Payment calculator form */
+.home-payments-calculator-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.home-payments-calculator-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.home-payments-calculator-form input,
+.home-payments-calculator-form select {
+  padding: 11px;
+  border: 1px solid #cbd8ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #183452;
+}
+
+/* 17. Payment calculation results */
+.home-payments-calculation {
+  background: #f3f7fd;
+  border: 1px solid #dce6f3;
+  border-radius: 10px;
+  padding: 18px;
+}
+
+.home-payments-calculation p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 11px 0;
+  font-size: 14px;
+}
+
+.home-payments-calculation strong {
+  text-align: right;
+  color: #173d6c;
+}
+
+.home-payments-calculation hr {
+  border: 0;
+  border-top: 1px solid #dce6f3;
+  margin: 16px 0;
+}
+
+.home-payments-help {
+  color: #718199;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 15px;
+}
+
+/* 18. Popup footer buttons */
+.home-payments-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 22px;
+}
+
+/* 19. Tablet responsive layout */
+@media (max-width: 1100px) {
+  .home-payments-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 20. Mobile responsive layout */
+@media (max-width: 700px) {
+  .home-payments {
+    padding: 15px;
+  }
+
+  .home-payments-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .home-payments-panel {
+    padding: 15px;
+  }
+
+  .home-payments-details,
+  .home-payments-calculator-form {
+    grid-template-columns: 1fr;
+  }
+
+  .home-payments-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
