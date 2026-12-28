@@ -6,6 +6,7 @@ import Chatbot from "../components/chatbot/Chatbot";
 import "./HomePage.css";
 
 // Backend API address. VITE_API_URL can be set in the frontend .env file.
+const companyOnly = import.meta.env.VITE_COMPANY_ONLY === 'true';
 const API = `${import.meta.env.VITE_API_URL || "http://localhost:8080"}/api`;
 
 // Main public homepage component. Visitors can browse properties without signing in.
@@ -38,6 +39,11 @@ function HomePage() {
   // Load all public properties once. Filtering Buy/Rent happens in the frontend,
   // so the backend query cannot accidentally restrict rentals to PG records only.
   useEffect(() => {
+    if (companyOnly) {
+      setLoading(false);
+      setError('Public listings are not connected on this test site yet.');
+      return;
+    }
     let active = true;
 
     async function loadProperties() {
@@ -144,7 +150,7 @@ const matchesPurpose =
           <a href="#home" onClick={resetHome}>Home</a>
           <a href="#properties" onClick={() => { setPropertyType(""); setPurpose("BUY"); setShowAll(false); }}>Buy</a>
           <a href="#properties" onClick={() => { setPropertyType(""); setPurpose("RENT"); }}>Rent</a>
-          <Link to="/properties">Properties</Link>
+          {companyOnly ? <a href='#properties'>Properties</a> : <Link to='/properties'>Properties</Link>}
           <Link to="/property-search">Services</Link>
           <Link to="/about">About Us</Link>
           <Link to="/contact">Contact</Link>
@@ -159,8 +165,8 @@ const matchesPurpose =
           >
             {darkMode ? "☀" : "☾"}
           </button>
-          <Link to="/login">Login</Link>
-          <Link to="/register" className="register-btn">Register</Link>
+          <Link to={companyOnly ? '/company/login' : '/login'}>Login</Link>
+          <Link to={companyOnly ? '/company/register' : '/register'} className="register-btn">Register</Link>
         </div>
       </nav>
 
@@ -388,7 +394,7 @@ const matchesPurpose =
 
           <div className="footer-column">
             <h3>Explore</h3>
-            <Link to="/properties">Properties</Link>
+            {companyOnly ? <a href='#properties'>Properties</a> : <Link to='/properties'>Properties</Link>}
             <Link to="/property-types">Property Types</Link>
             <Link to="/locations">Locations</Link>
           </div>
@@ -437,7 +443,7 @@ const matchesPurpose =
       </footer>
 
       {/* Shared chatbot component used by the homepage and dashboard. */}
-      <Chatbot />
+      {!companyOnly && <Chatbot />}
     </div>
   );
 }

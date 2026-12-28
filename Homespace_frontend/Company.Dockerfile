@@ -4,7 +4,7 @@ COPY package*.json ./
 COPY business-server/package*.json ./business-server/
 RUN npm ci && npm ci --prefix business-server
 COPY . .
-RUN node --test business-server/*.test.mjs && npm run build
+RUN node --test business-server/*.test.mjs && VITE_COMPANY_ONLY=true npm run build
 
 FROM node:22-bookworm-slim
 WORKDIR /site

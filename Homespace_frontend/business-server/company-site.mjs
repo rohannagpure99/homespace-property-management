@@ -67,8 +67,11 @@ const server=createServer((req,res)=>{
     return api(req,res);
   }
   if(!["GET","HEAD"].includes(req.method)){res.writeHead(405).end();return;}
-  if(path==="/"){res.writeHead(302,{Location:"/company/login"}).end();return;}
-  const route=/^\/(company(?:\/(register|access|login|client|reset|status))?|platform|business-demo)$/.test(path);
+  // Serve the React homepage and support direct visits to public pages.
+  const publicPages = ['/', '/about', '/contact', '/customer-support', '/locations',
+    '/privacy-policy', '/property-search', '/property-types', '/property-valuation',
+    '/terms', '/verified-listings'];
+  const route=publicPages.includes(path) || /^\/(company(?:\/(register|access|login|client|reset|status))?|platform|business-demo)$/.test(path);
   const file=route?"index.html":path.slice(1);
   if(!route && !/^(assets\/[\w.-]+|images\/[\w./-]+|homespace-app.svg|favicon.svg|app.webmanifest)$/.test(file)){
     res.writeHead(404).end();return;
