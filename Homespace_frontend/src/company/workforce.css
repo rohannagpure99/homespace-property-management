@@ -1,0 +1,26 @@
+.co-shell .org-panel {gap:16px; min-width:0; padding:clamp(16px,2vw,26px)}
+.org-panel h3,.org-panel p{margin:0}
+.org-line,.org-switch{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-top:1px solid #dee8f4;padding:14px 0}
+.org-line>div{flex:1 1 210px;min-width:0;overflow-wrap:anywhere}
+.org-line small{display:block;margin-top:5px;color:#496280}
+.hs-dialog label.org-switch{display:flex;flex-direction:row;justify-content:space-between;align-items:center}
+.hs-dialog .org-switch input{width:20px;height:20px;min-height:0;accent-color:#205ab7}
+.org-tools input{flex:3 1 260px;min-width:0}
+.org-tools select{max-width:240px}
+.co-shell .org-tools button[aria-pressed=true]{background:#eaf3ff;border-color:#4380cd;color:#154c9f}
+.co-shell .hs-offices.org-list{grid-template-columns:1fr}
+.org-list .hs-office-actions,.org-list .hs-counts{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
+.org-totals article{overflow-wrap:anywhere}
+@media(max-width:600px){.org-tools select{max-width:none}.org-line button{width:100%}.org-panel .co-fields{grid-template-columns:1fr}}
+
+.org-step:not([hidden]){display:grid;gap:18px}
+.org-step[hidden]{display:none}
+.hs-dialog .org-line{overflow-wrap:anywhere}
+.hs-dialog footer{flex-wrap:wrap;gap:8px}
+
+.org-month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:4px;margin:14px 0;font-size:13px}
+.org-month div{background:#f2f6fb;border-radius:6px;padding:6px 0}
+.org-month small{display:block;font-size:11px}
+.org-month [data-state=Present]{background:#dcf7ec}
+.org-month [data-state=Leave]{background:#e9e4ff}
+.org-month [data-state=Absent]{background:#ffe6df}

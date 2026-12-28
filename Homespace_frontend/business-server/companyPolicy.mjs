@@ -2,12 +2,14 @@ export function belongs(person,id){
   return person.branch===id || (["Manager","Agent","Accountant"].includes(person.role)&&person.additional?.includes(id)===true);
 }
 export const controls={
-  Manager:["Create employee","Delete property","Financial reports","Manage payments","Export data"],
+  HR:["Create employee","Review leave","Record attendance"],
+  Accountant:["Export data"],
+  Manager:["Review leave","Record attendance","Approve bookings","Create employee","Delete property","Financial reports","Manage payments","Export data"],
   Agent:["Add property","Export data"]
 };
 const defaults={
-  HR:["Create employee"],
-  Manager:["Add property","Assign property","Approve bookings","Export data"],
+  HR:["Create employee","Review leave","Record attendance"],
+  Manager:["Review leave","Record attendance","Add property","Assign property","Approve bookings","Export data"],
   Accountant:["Financial reports","Manage payments","Export data"]
 };
 export function allowed(user,key){
@@ -29,7 +31,7 @@ export const groups={
   Administration:["Reports","Activity","Company settings","Support"]
 };
 export const operations={
-  Leave:["Pending","Approved","Rejected"],
+  Leave:["Pending","HR review","Approved","Rejected"],
   Attendance:["Present","Absent","On leave"],
   Documents:["Pending","Verified"], Enquiries:["New","Contacted","Closed"],
   Bookings:["Pending","Approved","Rejected"], Agreements:["Active","Ended"],
@@ -38,6 +40,7 @@ export const operations={
 };
 export function menusFor(user,base){
   const set=new Set([...base,"Overview","Notifications","Calendar","Support"]);
+  if(user.role==="HR")for(const name of ["People","Leave","Attendance"])set.add(name);
   if(["Admin","Manager","Agent","Accountant"].includes(user.role)){
     for(const name of ["Analytics","Reports","Reminders","Leave","Attendance"])set.add(name);
     if(user.role!=="Accountant")for(const name of ["Sales pipeline","Enquiries","Follow-ups","Bookings","Property map","WhatsApp","Email marketing"])set.add(name);
@@ -54,3 +57,15 @@ export function menusFor(user,base){
   return [...set];
 }
 
+
+export const workModes = ["Office","Site visit","Client meeting","Field marketing","Work from home"];
+export const leaveDefaults = {Casual:12,Sick:10,Earned:15,"Compensatory off":0};
+export function leaveDays(r){
+  return r.leaveType==="Half day" ? 0.5 : 1+(Date.parse(r.due)-Date.parse(r.start))/86400000;
+}
+export function hoursWorked(r, now=Date.now()){
+  if(!r.checkIn)return "—";
+  const end=Date.parse(r.checkOut||r.breakStart)||now;
+  const mins=Math.max(0,Math.floor((end-Date.parse(r.checkIn)-(r.breakMs||0))/60000));
+  return Math.floor(mins/60)+"h "+mins%60+"m";
+}

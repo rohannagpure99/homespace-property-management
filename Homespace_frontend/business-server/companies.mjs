@@ -1,4 +1,4 @@
-import {allowed,belongs} from "./companyPolicy.mjs";
+import {allowed,belongs,leaveDays,leaveDefaults} from "./companyPolicy.mjs";
 import {extension} from "./companyExtensions.mjs";
 import {database} from "./database.mjs";
 import {randomUUID,randomBytes,createHash} from "node:crypto";
@@ -172,7 +172,7 @@ export function companies(path) {
     const people=data.people.filter(p=>admin || p.id===user.id ||
       (!outsiders.includes(user.role) && branches.some(b=>belongs(p,b.id)) &&
         ((user.role==="HR"&&!outsiders.includes(p.role)) || user.role==="Manager" || (user.role==="Accountant" && outsiders.includes(p.role)) ||
-          (user.role==="Agent" && p.role==="Customer")))).map(p=>admin ? p : {onboarding:p.onboarding,...(user.role==="HR"?{email:p.email,profile:p.profile}:{}),id:p.id,name:p.name,role:p.role,branch:branches.find(b=>belongs(p,b.id))?.id,additional:branches.filter(b=>belongs(p,b.id)).map(b=>b.id),joined:p.joined,enabled:p.enabled,demo:p.demo});
+          (user.role==="Agent" && p.role==="Customer")))).map(p=>admin ? p : {reportingManager:p.profile?.manager,onboarding:p.onboarding,...(user.role==="HR"?{email:p.email,profile:p.profile}:{}),id:p.id,name:p.name,role:p.role,branch:branches.find(b=>belongs(p,b.id))?.id,additional:branches.filter(b=>belongs(p,b.id)).map(b=>b.id),joined:p.joined,enabled:p.enabled,demo:p.demo});
     const logins=new Map(db.prepare("SELECT member,lastLogin FROM member_logins WHERE company=?").all(org.id).map(r=>[r.member,r.lastLogin]));
     user.lastLogin=logins.get(user.id);
     if(admin || user.role==="HR"){
@@ -184,7 +184,14 @@ export function companies(path) {
       }
     }
     const invoices=admin?db.prepare("SELECT * FROM invoices WHERE company=? ORDER BY at DESC").all(org.id):[];
-    return {company:{id:org.id,name:org.name,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
+    // Leave belongs to an employee, even after a branch transfer.
+    const leaveUsed={};
+    for(const r of data.rows){
+      if(r.kind!=="Leave"||r.state!=="Approved"||r.assignee!==user.id||!Object.hasOwn(leaveDefaults,r.leaveType))continue;
+      const year=leaveUsed[r.start.slice(0,4)]??={};
+      year[r.leaveType]=(year[r.leaveType]||0)+leaveDays(r);
+    }
+    return {company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
       user,branches,people,rows,activity:admin?data.activity.slice(0,100):[],invoices};
   }
   function exportRows(session,ids) {

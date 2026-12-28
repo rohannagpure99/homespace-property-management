@@ -389,3 +389,69 @@ test("Employee verification sets a password without granting access before appro
   save(admin,{action:"reviewStaff",id,decision:"approve"});
   assert.equal(store.auth(await account.login(email,password)).user.id,id);
 });
+
+test("office radius, break sequence and work mode validation",t=>{
+  const {save,store,branch,admin,invite}=setup(t);
+  const agent=invite("Agent");
+  const office={action:"branch",id:branch,name:"Central",opens:"09:00",closes:"18:00",latitude:"21.14",longitude:"79.08",radius:"100"};
+  assert.throws(()=>save(admin,{...office,closes:"08:00"}));
+  save(admin,office);
+  const punch=(direction,details={})=>save(agent,{action:"clock",direction,...details});
+  assert.throws(()=>punch("in"));
+  assert.throws(()=>punch("in",{latitude:0,longitude:0}));
+  assert.throws(()=>punch("in",{mode:"Site visit"}));
+  punch("in",{latitude:21.14,longitude:79.08});
+  punch("break");
+  assert.throws(()=>punch("out"));
+  assert.throws(()=>punch("break"));
+  punch("resume");
+  punch("out");
+  const shift=store.view(agent).rows[0];
+  assert.ok(shift.checkOut&&shift.breakMs>=0);
+  assert.equal(shift.latitude,undefined);
+});
+
+test("leave review, HR permissions and annual limits",t=>{
+  const {save,store,admin,invite}=setup(t);
+  const manager=invite("Manager"),employee=invite("Agent"),hr=invite("HR");
+  const request={action:"operation",kind:"Leave",title:"Leave",leaveType:"Casual",start:"2029-03-01",due:"2029-03-02"};
+  const policy={action:"leavePolicy",Casual:2,Sick:10,Earned:15,"Compensatory off":0};
+  assert.throws(()=>save(manager,policy));
+  save(admin,policy);
+  save(employee,request);
+  const review={action:"transition",id:store.view(employee).rows[0].id,state:"Approved"};
+  save(manager,review);
+  assert.equal(store.view(hr).rows[0].state,"HR review");
+  assert.throws(()=>save(manager,review));
+  save(hr,review);
+  assert.equal(store.view(employee).company.leaveUsed["2029"].Casual,2);
+  save(employee,{...request,start:"2029-03-03",due:"2029-03-03"});
+  assert.throws(()=>save(admin,{...review,id:store.view(employee).rows[0].id}),/Insufficient/);
+  const id=store.view(hr).user.id;
+  save(admin,{action:"permissions",id,grants:{}});
+  assert.throws(()=>save(hr,{action:"operation",kind:"Attendance",employee:store.view(employee).user.id,due:today(),title:"Entry"}));
+  assert.throws(()=>save(hr,{...review,id:store.view(employee).rows[0].id,state:"Rejected"}));
+});
+
+test("custom jobs are administrator controlled and company scoped",t=>{
+  const {store,save,admin,apply,invite}=setup(t);
+  const job={action:"job",department:"Sales",designation:"Area lead"};
+  assert.throws(()=>save(invite("Agent"),job));
+  save(admin,job);
+  assert.throws(()=>save(admin,job));
+  assert.equal(store.view(admin).company.jobs.length,1);
+  assert.equal(store.view(apply({...application,email:"other@example.invalid",name:"Other"}).admin).company.jobs.length,0);
+});
+
+test("missed punch needs another reviewer and can only be approved once",t=>{
+  const {save,store,admin,invite}=setup(t);
+  const agent=invite("Agent");
+  const correction={action:"correction",due:"2024-01-08",start:"09:00",end:"17:00",reason:"Missed punch"};
+  save(agent,correction);
+  assert.throws(()=>save(agent,correction));
+  const review={action:"reviewCorrection",id:store.view(agent).rows[0].id,state:"Approved"};
+  assert.throws(()=>save(agent,review));
+  save(admin,review);
+  assert.throws(()=>save(admin,review));
+  assert.equal(store.view(agent).rows[0].checkIn,"2024-01-08T03:30:00.000Z");
+});

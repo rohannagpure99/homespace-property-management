@@ -38,7 +38,7 @@ export function canRead(user,row) {
   if(!belongs(user,row.branch)) return false;
   if(user.role==="HR")return ["Attendance","Leave"].includes(row.kind)||(row.kind==="Support"&&row.assignee===user.id);
   if(row.kind==="Attendance")return row.employee===user.id||user.role==="Manager";
-  if(row.kind==="Leave")return row.assignee===user.id||(user.role==="Manager"&&row.requesterRole==="Agent");
+  if(row.kind==="Leave")return row.assignee===user.id||(user.role==="Manager"&&(row.supervisor?row.supervisor===user.id:row.requesterRole==="Agent"));
   if(row.kind==="Support")return user.role==="Manager"||row.assignee===user.id;
   if(outsiders.includes(user.role)) {
     return ["Request","Visit","Unit","Invoice","Payment"].includes(row.kind) &&
@@ -83,6 +83,13 @@ export function applyAction(data,actor,input,uid) {
     validate(enabled||branches.some(b=>b.id!==id&&b.enabled!==false),"Keep one branch active.",409);
     const info={id,name,enabled,code:current?.code||"BR-"+id.slice(0,6).toUpperCase(),manager:manager?.id||"",email:input.email?emailOf(input.email):""};
     for(const key of ["state","city","address","phone"])info[key]=input[key]?field(input[key],key,240):"";
+    for(const key of ["locality","postcode","opens","closes","weeklyOff","target","latitude","longitude","radius"])
+      info[key]=String(input[key]??current?.[key]??"").trim().slice(0,80);
+    validate(!info.postcode||/^\d{6}$/.test(info.postcode),"Enter a six-digit PIN.",400);
+    validate(["opens","closes"].every(k=>!info[k]||/^([01]\d|2[0-3]):[0-5]\d$/.test(info[k]))&&
+      (!info.opens&&!info.closes||info.opens&&info.closes&&info.opens<info.closes),"Check office hours.",400);
+    validate(!info.target||Number.isFinite(+info.target)&&+info.target>=0,"Check sales target.",400);
+    if(info.latitude||info.longitude||info.radius)validate(info.latitude&&info.longitude&&Math.abs(+info.latitude)<=90&&Math.abs(+info.longitude)<=180&&+info.radius>=10&&+info.radius<=5000,"Enter coordinates and a radius of 10–5000 metres.",400);
     if(current)Object.assign(current,info);
     else branches.push(info);
     log((current?"Updated":"Added")+" branch "+name,id);

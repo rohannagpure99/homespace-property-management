@@ -1,6 +1,6 @@
 
 import {FormButton} from "./Organization";
-import {belongs,allowed,controls,operations} from "../../business-server/companyPolicy.mjs";
+import {belongs,allowed,operations} from "../../business-server/companyPolicy.mjs";
 import {outsiders,today} from "../../business-server/companyRules.mjs";
 import {rupees} from "./api";
 import {useText} from "./language";
@@ -32,19 +32,9 @@ export function Employee({person,people,save,user}){
   </details>;
 }
 
-export function Permissions({people,save}){
-  return <div className="co-grid">{people.filter(p=>controls[p.role]).map(p=>
-    <form className="co-card" key={p.id} onSubmit={e=>{
-      e.preventDefault();const fields=values(e);
-      save({action:"permissions",id:p.id,grants:Object.fromEntries(controls[p.role].map(key=>[key,fields[key]==="on"]))});
-    }}>
-      <h3>{p.name}</h3><small>{p.role} {p.demo?"· Demo":""}</small>
-      {controls[p.role].map(key=><label className="hs-demo" key={key}><input type="checkbox" name={key} defaultChecked={allowed(p,key)}/>{key}</label>)}
-      <button>Save permissions</button>
-    </form>)}</div>;
-}
+import {AccessMatrix,TimeDesk} from "./Workforce";
 
-export function Operations({page,rows,people,branch,user,save,company}){
+export function Operations({page,rows,people,branch,user,save,company,office}){
   const t=useText();
   const base=page==="Rent collection"?"Agreements":page;
   const staff=people.filter(p=>p.enabled&&belongs(p,branch));
@@ -53,29 +43,21 @@ export function Operations({page,rows,people,branch,user,save,company}){
     <Fields defaults={company.settings} schema={[["phone","Business phone"],["website","Website","url"],["address","Registered office"],["target","Monthly company target ₹","number"]]}/>
     <button>Save company settings</button>
   </form>;
-  if(page==="Roles & permissions")return <Permissions people={people} save={save}/>;
+  if(page==="Roles & permissions")return <AccessMatrix people={people} save={save}/>;
+  if(["Attendance","Leave"].includes(page))return <TimeDesk key={page+branch} {...{page,rows,people,branch,user,save,company,office}}/>;
   if(!operations[base])return null;
   const schema=[["title","Name or reference","text",true],["details","Description / contact"],["due",base==="Agreements"?"Lease expiry / move-out":"Date","date",true]];
   if(["Bookings","Agreements","Maintenance"].includes(base))schema.push(["property","Property",rows.filter(r=>r.kind==="Property"),true]);
-  if(["Attendance","Commissions"].includes(base))schema.push(["employee","Employee",staff.filter(p=>!outsiders.includes(p.role)),true]);
+  if(base==="Commissions")schema.push(["employee","Employee",staff.filter(p=>!outsiders.includes(p.role)),true]);
   if(["Commissions","Bookings","Agreements"].includes(base))schema.push(["amount",base==="Agreements"?"Monthly rent ₹":"Amount ₹","number",true]);
-  if(base==="Leave"){
-    schema[2][1]="Through";
-    schema.splice(2,0,["start","First day","date",true]);
-  }
+
   if(base==="Documents")schema.push(["url","Private document link","url",true]);
   if(base==="Agreements")schema.push(["start","Lease start / move-in","date",true],["deposit","Deposit ₹","number"],["client","Tenant",staff.filter(p=>p.role==="Tenant"),true],["owner","Owner",staff.filter(p=>p.role==="Owner"),true]);
   const rent=page==="Rent collection";
-  const shift=items.find(r=>r.employee===user.id&&r.due===today());
-  const edit=!user.readOnly&&(base!=="Attendance"||["Admin","Manager","HR"].includes(user.role))&&(base!=="Commissions"||allowed(user,"Manage payments"));
+  const edit=!user.readOnly&&(base!=="Commissions"||allowed(user,"Manage payments"));
   const bills=rows.filter(r=>r.kind==="Invoice"&&r.agreement);
   const sum=(list)=>rupees(list.reduce((s,r)=>s+r.cents,0));
   return <>
-    {base==="Attendance"&&!user.readOnly&&<div className="co-actions">
-      <strong>Today · {today()}</strong>
-      {!shift?<button className="co-primary" onClick={()=>save({action:"clock",branch,direction:"in"})}>Check in</button>:
-        shift.checkIn&&!shift.checkOut?<button onClick={()=>save({action:"clock",branch,direction:"out"})}>Check out</button>:<span>Attendance recorded</span>}
-    </div>}
     {rent && <div className="co-card"><h3>Owner statements</h3>
       {people.filter(p=>p.role==="Owner").map(p=>{
         const list=bills.filter(r=>r.owner===p.id);
@@ -96,7 +78,7 @@ export function Operations({page,rows,people,branch,user,save,company}){
       {r.url&&<a href={r.url} target="_blank" rel="noreferrer">Open document</a>}
       {rent?r.state==="Active"&&allowed(user,"Manage payments")&&<form className="co-stack" onSubmit={e=>{e.preventDefault();save({action:"rent",id:r.id,...values(e)});}}>
         <label>Rent due date<input type="date" name="due" min={r.start} max={r.due} required/></label><button>Generate rent invoice</button>
-      </form>:edit&&(base!=="Leave"||(["Admin","Manager","HR"].includes(user.role)&&r.assignee!==user.id&&r.state==="Pending"))&&(base!=="Bookings"||allowed(user,"Approve bookings"))&&(base!=="Support"||["Manager","Admin"].includes(user.role))&&
+      </form>:edit&&(base!=="Bookings"||allowed(user,"Approve bookings"))&&(base!=="Support"||["Manager","Admin"].includes(user.role))&&
         <select aria-label={"Status for "+r.title} value={r.state} onChange={e=>save({action:"transition",id:r.id,state:e.target.value})}>
           {operations[base].map(state=><option key={state} value={state}>{t(state)}</option>)}
         </select>}

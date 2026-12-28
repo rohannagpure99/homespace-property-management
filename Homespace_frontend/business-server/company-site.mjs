@@ -43,7 +43,7 @@ const server=createServer((req,res)=>{
   res.setHeader("X-Content-Type-Options","nosniff");
   res.setHeader("X-Frame-Options","DENY");
   res.setHeader("Referrer-Policy","no-referrer");
-  res.setHeader("Permissions-Policy","microphone=(), camera=(), geolocation=()");
+  res.setHeader("Permissions-Policy","microphone=(), camera=(), geolocation=(self)");
   res.setHeader("Content-Security-Policy","default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'");
   if(!preview)res.setHeader("Strict-Transport-Security","max-age=31536000");
   const path=req.url.split("?")[0];
