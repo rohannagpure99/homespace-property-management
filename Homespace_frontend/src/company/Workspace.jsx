@@ -259,7 +259,7 @@ export default function Workspace() {
       <h2>{t("Upcoming and overdue")}</h2>
     </>}
     {!allProperties&&!allOwners&&office.enabled===false&&<aside className="co-notice">This branch is inactive. Manage access under Branches.</aside>}
-    <fieldset key={page+scope} className="co-enter" disabled={!company.current||busy||(!allProperties&&!allOwners&&office.enabled===false&&!["Branches","People"].includes(page))}>
+    <fieldset key={page+scope} className="co-enter" data-module={page} disabled={!company.current||busy||(!allProperties&&!allOwners&&office.enabled===false&&!["Branches","People"].includes(page))}>
       <Operations {...{page,rows,branch,user,save,company,office}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>
       {page==="Property map"&&<PropertyMap properties={group("Property")}/>}
       {page==="Sales pipeline"&&<Pipeline {...{rows,save,user,people}}/>}
@@ -269,11 +269,10 @@ export default function Workspace() {
       {!overview && !allProperties && <Entry key={page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
       {page==="Property" && (user.role!=="Agent"||allowed(user,"Export data")) && <PropertyTransfer canExport={allowed(user,"Export data")} key={scope} rows={group("Property")} branch={scope} editable={!allProperties&&!user.readOnly&&user.role!=="Agent"} save={save}/>}
       {page==="Branches"&&<>
-        <BranchForm {...{people,user,save}}/>
         <Offices jobs={company.jobs} {...{branches,data,user,people,save,mail,hideDemo,select,go}}/>
       </>}
-      {page==="People"&&<StaffSummary {...{user,rows,save}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>}
-      {!allOwners&&(page==="People"||clientRole)&&<Invite jobs={company.jobs} {...{office,people,user,save,clientRole,mail}}/>}
+      {page==="People"&&<StaffSummary {...{user,rows,save}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}><Invite jobs={company.jobs} {...{office,people,user,save,mail}}/></StaffSummary>}
+      {!allOwners&&clientRole&&<Invite jobs={company.jobs} {...{office,people,user,save,clientRole,mail}}/>}
       {(page==="People"||clientRole) && <Directory key={scope+page} people={(allOwners?people:branchPeople).filter(p=>(!hideDemo||!p.demo)&&(clientRole?p.role===clientRole:!outsiders.includes(p.role)))}>{p=><article key={p.id} className="co-card">
         <Profile person={p}/>{clientRole==="Owner"&&<OwnerDetails person={p} branches={branches} rows={allOwners?data.rows:rows}/>}{!clientRole&&<Review {...{user,save,mail}} person={p}/>}{!clientRole&&user.role==="Admin"&&<Membership person={p} {...{branches,save}}/>}{!clientRole&&user.role==="Admin"&&<Employee person={p} people={branchPeople} save={save} user={user}/>}
         <div className="co-actions">{user.role==="Admin"&&(!p.onboarding||p.onboarding==="Approved")&&!p.demo && p.branch && p.id!==user.id && (p.role!=="Admin" || people[0].id===user.id) && <select aria-label={"Access for "+p.name} value={p.suspended?"suspended":!p.enabled?"disabled":p.readOnly?"readonly":"enabled"}

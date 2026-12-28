@@ -14,17 +14,20 @@ export function Totals({values}){
     <article key={key}>{t(key)}<strong>{value}</strong></article>)}</div>;
 }
 
-export function StaffSummary({people,rows,save,user}){
+export function StaffSummary({people,rows,save,user,children}){
   const staff=people.filter(p=>!outsiders.includes(p.role));
   const active=staff.filter(p=>p.enabled);
   return <>
     <Totals values={{Employees:staff.length,Active:active.length,"Awaiting approval":staff.filter(p=>p.onboarding==="Awaiting approval").length,
       "On leave":staff.filter(p=>onLeave(rows,p.id,today())).length}}/>
-    <div className="co-actions">
+    <div className="co-actions org-actions">
+      {children}
       {user.role==="Admin"&&<FormButton label="Add designation" save={save} build={v=>({...v,action:"job"})}>
         <Fields schema={[["department","Department","text",true],["designation","Designation","text",true]]}/>
         <small>Available to all branches when adding employees.</small>
       </FormButton>}
+    </div>
+    <div className="co-actions org-departments">
       {[...new Set(staff.map(p=>p.profile?.department).filter(Boolean))].map(d=>
         <span className="co-badge" key={d}>{d} · {staff.filter(p=>p.profile?.department===d).length}</span>)}
     </div>
@@ -130,7 +133,7 @@ export function TimeDesk({page,rows,people,branch,user,save,company,office}){
     {leave&&<h3>My leave balance · {year}</h3>}
     <Totals values={totals}/>
     {!leave&&!user.readOnly&&<Clock {...{rows,office,user,save,shift}}/>}
-    <div className="co-actions">
+    <div className="co-actions org-actions">
       {leave&&!user.readOnly&&<FormButton drawer primary label="Apply for leave" save={save} submit="Submit request" build={v=>({...v,title:v.leaveType+" leave",action:"operation",kind:"Leave",branch})}>
         <Fields defaults={{start:today(),due:today()}} schema={[["leaveType","Leave type",choices(types),true],["start","First day","date",true],["due","Through","date",true],["details","Reason","text",true]]}/>
         <small>Days include weekends. Half days are tracked separately. Split requests across calendar years.</small>

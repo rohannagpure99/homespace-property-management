@@ -11,7 +11,7 @@
 .co-shell .hs-offices.org-list{grid-template-columns:1fr}
 .org-list .hs-office-actions,.org-list .hs-counts{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}
 .org-totals article{overflow-wrap:anywhere}
-@media(max-width:600px){.org-tools select{max-width:none}.org-line button{width:100%}.org-panel .co-fields{grid-template-columns:1fr}}
+@media(max-width:600px){.org-tools select{max-width:none}.org-line>button{width:100%}.org-panel .co-fields{grid-template-columns:1fr}}
 
 .org-step:not([hidden]){display:grid;gap:18px}
 .org-step[hidden]{display:none}
@@ -24,3 +24,45 @@
 .org-month [data-state=Present]{background:#dcf7ec}
 .org-month [data-state=Leave]{background:#e9e4ff}
 .org-month [data-state=Absent]{background:#ffe6df}
+
+/* Keep card and toolbar button sizing outside the nested dialogs. */
+.hs-desk .hs-dialog header>button{flex:0 0 44px;width:44px;height:44px;padding:0}
+.hs-desk .hs-dialog header h2{flex:1;min-width:0}
+.hs-desk .hs-dialog footer>button{width:auto;min-height:44px;margin:0}
+.hs-desk .org-actions:empty,.hs-desk .org-departments:empty,
+[data-module="People"] article>.co-actions:empty{display:none}
+.hs-desk .org-actions>button,.hs-desk .org-tools>button,
+.hs-desk .org-line>button,.hs-desk .org-panel .co-actions>button{min-height:45px}
+.hs-desk .org-tools>button,[data-module="People"]>.hs-search+.co-actions>button{width:68px}
+[data-module="People"]>.hs-search+.co-actions>strong{margin-right:auto}
+[data-module="People"] .co-card>details{margin-top:auto}
+.hs-desk .org-line>button{min-width:162px}
+.hs-desk .org-panel>.co-fields{align-items:end}
+.hs-desk .hs-office-actions>button:last-of-type:nth-of-type(odd){grid-column:1/-1}
+@media(max-width:700px){
+  .hs-desk .hs-header>.co-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px}
+  .hs-desk .hs-header>.co-actions>:is(button,select,.hs-language){width:100%;min-width:0;max-width:none;height:44px}
+  .hs-desk .hs-header .hs-language select{width:100%;min-width:0}
+  .hs-desk .hs-header .hs-language{padding-left:6px;gap:0}
+  .hs-desk .hs-header .hs-account{grid-column:3}
+  .hs-desk .org-actions,.hs-desk .hs-page-tabs:has(button:nth-child(2):last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .hs-desk .org-actions>button,.hs-desk .org-tools>button.co-primary{width:100%;height:100%;padding:9px 5px;font-size:14px}
+  .hs-desk .org-actions>button:only-of-type{grid-column:1/-1}
+  .hs-desk .org-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
+  .hs-desk .org-tools>input,.hs-desk .org-tools>button.co-primary{grid-column:1/-1;width:100%}
+  .hs-desk .org-tools select{width:100%;max-width:none}
+  .hs-desk .hs-dialog footer{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .hs-desk .hs-dialog footer>button{width:100%;height:100%;padding:8px 4px;font-size:14px}
+  .hs-desk .hs-dialog footer:has(>button:nth-child(3)){grid-template-columns:1fr 1fr 1.55fr}
+}
+
+.hs-desk .org-tools>button.co-primary{width:auto;min-width:110px}
+.hs-desk .org-tools>:is(select,input){height:45px}
+.hs-desk .hs-offices>.co-card{container-type:inline-size}
+@container (min-width:550px){
+  .hs-desk .hs-office-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (min-width:950px){
+  .hs-desk .hs-office-actions{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media(max-width:700px){.hs-desk .org-tools>button.co-primary{width:100%}}

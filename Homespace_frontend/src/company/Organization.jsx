@@ -134,6 +134,7 @@ export function Offices({jobs,branches,data,user,people,save,mail,hideDemo,selec
       Employees:people.filter(p=>!outsiders.includes(p.role)&&(!hideDemo||!p.demo)).length,
       Properties:data.rows.filter(r=>r.kind==="Property"&&(!hideDemo||!r.demo)).length}}/>
     <div className="co-actions org-tools">
+      <BranchForm {...{people,user,save}}/>
       <input type="search" aria-label="Find branch" placeholder="Search branch, city, state or code" value={query} onChange={e=>search(e.target.value)}/>
       <select aria-label="Branch status" value={status} onChange={e=>filter(e.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
       <button aria-pressed={!list} onClick={()=>setList(false)}>{t("Grid")}</button><button aria-pressed={list} onClick={()=>setList(true)}>{t("List")}</button>
