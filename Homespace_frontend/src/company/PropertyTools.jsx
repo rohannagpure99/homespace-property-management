@@ -1,0 +1,77 @@
+import {useState} from "react";
+import {Fields} from "./BusinessPanels";
+import {allowed} from "../../business-server/companyPolicy.mjs";
+import {rupees} from "./api";
+
+function mapLink(r){
+  const url=r.lat!=null&&r.lon!=null?"https://www.openstreetmap.org/?mlat="+r.lat+"&mlon="+r.lon:
+    "https://www.openstreetmap.org/search?query="+encodeURIComponent([r.location,r.city].filter(Boolean).join(", "));
+  return <a href={url} target="_blank" rel="noreferrer">Open in OpenStreetMap ↗</a>;
+}
+
+export function PropertyMap({properties}){
+  const [selected,set]=useState([]);
+  const [map,open]=useState(null);
+  const listings=selected.length?properties.filter(r=>selected.includes(r.id)):properties;
+  return <>
+    <details className="co-card"><summary>Compare listings ({selected.length})</summary>
+      {properties.map(r=><label key={r.id} className="hs-demo"><input type="checkbox" checked={selected.includes(r.id)}
+        onChange={e=>set(e.target.checked?[...selected,r.id]:selected.filter(id=>id!==r.id))}/>{r.title}</label>)}
+    </details>
+    <div className="co-grid">{listings.map(r=><article className="co-card" key={r.id}>
+      <h3>{r.title}</h3><p>{r.type} · {rupees(r.cents)} · {r.state}</p><p>{r.location} {r.city}</p>{mapLink(r)}
+      <p>{r.nearby}</p>{r.lat!=null&&r.lon!=null&&<>
+        <button onClick={()=>open(map===r.id?null:r.id)}>{map===r.id?"Close map":"Load OpenStreetMap"}</button>
+        {map===r.id&&<iframe title={r.title+" map"} width="100%" height="280" referrerPolicy="no-referrer"
+          src={"https://www.openstreetmap.org/export/embed.html?layer=mapnik&bbox="+[r.lon-.01,r.lat-.01,r.lon+.01,r.lat+.01].join(",")+"&marker="+r.lat+","+r.lon}/>}
+      </>}
+    </article>)}</div>
+    {!listings.length&&<p>No listings in this branch.</p>}
+  </>;
+}
+
+export function RecordTools({row:r,user,save,canEdit}){
+  const [qr,setQR]=useState("");
+  if(r.kind==="Unit")return <span className="hs-unit" data-state={r.state}>{r.state}</span>;
+  if(r.kind==="Lead")return <details><summary>Communication history ({r.notes?.length||0})</summary>
+    <p>{r.location} {r.expected? " · Expected "+rupees(r.expected):""}</p>
+    {r.notes?.map(n=><p key={n.time}>{n.author} · {new Date(n.time).toLocaleString()}<br/>{n.text}</p>)}
+    {canEdit&&<form onSubmit={async e=>{
+      e.preventDefault();const form=e.currentTarget;
+      if(await save({action:"note",id:r.id,text:form.elements.note.value}))form.reset();
+    }}><label>Call, message or meeting notes<input name="note" required maxLength={800}/></label><button>Add note</button></form>}
+  </details>;
+  if(r.kind!=="Property")return null;
+  async function brochure(print){
+    const {toDataURL}=await import("qrcode");
+    const src=await toDataURL([r.title,r.location,r.city,rupees(r.cents)].filter(Boolean).join(" · "));
+    setQR(src);
+    if(print){
+      const panel=document.getElementById("listing-"+r.id);
+      panel.classList.add("hs-print");
+      try{await panel.querySelector("img.hs-code").decode();window.print();}
+      finally{panel.classList.remove("hs-print");}
+    }
+  }
+  return <details><summary>Media & pricing · {r.verified?"Verified":"Unverified"}</summary>
+    <section id={"listing-"+r.id}>
+      <h3>{r.title}</h3><p>{r.location} {r.city} · {rupees(r.cents)}</p>
+      {r.photo&&<img width="100%" alt={r.title} src={r.photo}/>}
+      {r.photos?.map((url,i)=><img key={i} width="100%" alt={r.title} src={url} referrerPolicy="no-referrer"/>)}
+      <p>{r.nearby}</p>{mapLink(r)}
+      {Object.entries({Video:r.video,"360° tour":r.tour,"Floor plan":r.floorPlan}).map(([label,url])=>url&&<p key={label}><a href={url} target="_blank" rel="noreferrer">{label}</a></p>)}
+      <img className="hs-code" alt="Property details QR" hidden={!qr} src={qr||undefined}/>
+    </section>
+    <div className="co-actions"><button onClick={()=>brochure(false)}>QR code</button><button onClick={()=>brochure(true)}>Print / Save PDF</button></div>
+    {r.history?.map((h,i)=><p key={i}>{h.date} · {rupees(h.from)} → {rupees(h.to)}</p>)}
+    {canEdit&&<form className="co-stack" onSubmit={e=>{
+      e.preventDefault();save({...Object.fromEntries(new FormData(e.currentTarget)),action:"listing",id:r.id});
+    }}>
+      <Fields defaults={{...r,price:r.cents/100}} schema={[["price","Price (₹)","number",true],["video","Video","url"],["tour","360° tour","url"],["floorPlan","Floor plan","url"],["nearby","Schools, hospitals & transport"],["lat","Latitude"],["lon","Longitude"]]}/>
+      <label>Photos · one HTTPS URL per line (up to 8)<textarea name="photos" defaultValue={r.photos?.join("\n")}/></label>
+      <label className="hs-demo"><input type="checkbox" name="verified" defaultChecked={r.verified}/>Verified</label>
+      <button>Save listing</button>
+      {allowed(user,"Delete property")&&<button type="button" onClick={()=>window.confirm("Delete "+r.title+"?")&&save({action:"removeProperty",id:r.id})}>Delete property</button>}
+    </form>}
+  </details>;
+}

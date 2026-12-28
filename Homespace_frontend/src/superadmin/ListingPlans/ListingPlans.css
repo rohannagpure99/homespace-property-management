@@ -1,0 +1,658 @@
+
+/* ==========================================
+   HomeSpace - Listing Plan Management
+   Super Admin Dashboard
+   ========================================== */
+
+
+/* 1. Main Listing Plans page */
+
+.home-listing-plans {
+  padding: 28px;
+  color: #183452;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.home-listing-plans * {
+  box-sizing: border-box;
+}
+
+
+/* 2. Page header and common flex layout */
+
+.home-listing-header,
+.home-listing-toolbar,
+.home-listing-card-top,
+.home-listing-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.home-listing-header {
+  margin-bottom: 24px;
+}
+
+/* Main page heading */
+.home-listing-header h1 {
+  margin: 0 0 7px;
+  font-size: 27px;
+  font-weight: 750;
+  color: #122d50;
+}
+
+/* Subtitle text */
+.home-listing-header p,
+.home-listing-toolbar p,
+.home-listing-modal-header p {
+  margin: 0;
+  color: #6c7e95;
+  font-size: 14px;
+}
+
+
+/* 3. Common buttons used across the page */
+
+.home-listing-primary,
+.home-listing-outline,
+.home-listing-danger {
+  border-radius: 9px;
+  padding: 10px 15px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  transition: background 0.15s ease,
+              border-color 0.15s ease;
+}
+
+/* Blue button - Add Plan, Save Plan */
+.home-listing-primary {
+  background: #245caa;
+  color: white;
+  border: 1px solid #245caa;
+}
+
+.home-listing-primary:hover {
+  background: #1b4c92;
+}
+
+/* White outline button - View, Edit, Cancel */
+.home-listing-outline {
+  background: white;
+  color: #245caa;
+  border: 1px solid #cdd9e9;
+}
+
+.home-listing-outline:hover {
+  background: #eef4fd;
+}
+
+/* Red outline button - Deactivate Plan */
+.home-listing-danger {
+  background: #fff;
+  color: #bc3c45;
+  border: 1px solid #e8c4c8;
+}
+
+.home-listing-danger:hover {
+  background: #fff0f1;
+}
+
+/* Disabled button appearance */
+.home-listing-primary:disabled,
+.home-listing-outline:disabled,
+.home-listing-danger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+/* 4. Dashboard statistics cards
+   Total Plans, Active Plans, Inactive Plans */
+
+.home-listing-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.home-listing-stat {
+  padding: 20px 22px;
+  border: 1px solid #e0e8f2;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 4px 18px rgba(23, 55, 91, 0.035);
+}
+
+/* Statistics label */
+.home-listing-stat span {
+  display: block;
+  font-size: 13px;
+  color: #6c7e95;
+  margin-bottom: 10px;
+}
+
+/* Statistics number */
+.home-listing-stat strong {
+  display: block;
+  font-size: 29px;
+  color: #173d6c;
+}
+
+
+/* 5. Main plan panel and suggested plans section */
+
+.home-listing-panel,
+.home-listing-suggestions {
+  background: #fff;
+  border: 1px solid #e0e8f2;
+  border-radius: 13px;
+  padding: 23px;
+  margin-bottom: 22px;
+}
+
+/* Search and filter toolbar */
+.home-listing-toolbar {
+  margin-bottom: 23px;
+  flex-wrap: wrap;
+}
+
+.home-listing-toolbar h2,
+.home-listing-suggestions h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+  color: #183452;
+}
+
+/* Search input and status filter */
+.home-listing-controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+/* Input fields for search, filters and forms */
+.home-listing-controls input,
+.home-listing-controls select,
+.home-listing-form input,
+.home-listing-form textarea {
+  background: #fff;
+  border: 1px solid #ccd8e8;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #183452;
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+}
+
+/* Blue highlight when an input is selected */
+.home-listing-controls input:focus,
+.home-listing-controls select:focus,
+.home-listing-form input:focus,
+.home-listing-form textarea:focus {
+  border-color: #245caa;
+  box-shadow: 0 0 0 3px rgba(36, 92, 170, 0.1);
+}
+
+
+/* 6. Property listing plan cards
+   Basic, Standard, Premium, Business */
+
+.home-listing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Individual listing plan card */
+.home-listing-card {
+  border: 1px solid #dfe8f3;
+  border-radius: 13px;
+  padding: 20px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Small label above plan name */
+.home-listing-card-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #7890ae;
+}
+
+
+/* 7. Active and inactive status badges */
+
+.home-listing-status {
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 99px;
+  padding: 5px 9px;
+}
+
+/* Green badge for active plans */
+.home-listing-status.is-active {
+  color: #20724c;
+  background: #e9f8ef;
+}
+
+/* Red badge for inactive plans */
+.home-listing-status.is-inactive {
+  color: #8a5760;
+  background: #faedf0;
+}
+
+
+/* 8. Listing plan name, price and description */
+
+/* Plan name */
+.home-listing-card h3 {
+  margin: 20px 0 7px;
+  font-size: 22px;
+  color: #183452;
+}
+
+/* Plan price */
+.home-listing-price {
+  font-size: 30px;
+  font-weight: 800;
+  color: #245caa;
+}
+
+/* Plan description */
+.home-listing-description {
+  margin: 12px 0 18px;
+  color: #718199;
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 42px;
+  overflow-wrap: anywhere;
+}
+
+
+/* 9. Plan benefits
+   Listing limit and duration */
+
+.home-listing-benefits {
+  border-top: 1px solid #edf1f7;
+  padding-top: 15px;
+  margin-top: auto;
+}
+
+.home-listing-benefits > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 11px;
+  font-size: 13px;
+}
+
+.home-listing-benefits span {
+  color: #718199;
+}
+
+.home-listing-benefits strong {
+  color: #183452;
+}
+
+
+/* 10. Action buttons inside plan cards
+    View, Edit, Activate and Deactivate */
+
+.home-listing-card-actions {
+  border-top: 1px solid #edf1f7;
+  padding-top: 15px;
+  margin-top: 8px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-listing-card-actions button {
+  flex: 1;
+}
+
+
+/* 11. Empty state when no plans are found */
+
+.home-listing-empty {
+  text-align: center;
+  padding: 48px 15px;
+  color: #718199;
+}
+
+.home-listing-empty h3 {
+  color: #183452;
+  margin-bottom: 5px;
+}
+
+
+/* 12. Success and error messages */
+
+/* Common message container */
+.home-listing-notice,
+.home-listing-error {
+  border-radius: 9px;
+  padding: 12px 15px;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+
+/* Green success message */
+.home-listing-notice {
+  background: #eaf7ef;
+  color: #236643;
+  border: 1px solid #c7ead3;
+}
+
+/* Red error message */
+.home-listing-error {
+  background: #fff0f0;
+  color: #a02c38;
+  border: 1px solid #f0c9ce;
+}
+
+
+/* 13. Suggested starter listing plans
+    These are displayed as examples */
+
+.home-listing-suggestions > p {
+  color: #718199;
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+
+.home-listing-suggestion-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* Individual suggested plan */
+.home-listing-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 15px;
+  background: #f3f7fd;
+  border-radius: 10px;
+}
+
+/* Suggested plan name */
+.home-listing-suggestion strong {
+  font-size: 15px;
+}
+
+/* Suggested plan price */
+.home-listing-suggestion span {
+  font-weight: 800;
+  font-size: 20px;
+  color: #245caa;
+}
+
+/* Suggested plan duration and listing limit */
+.home-listing-suggestion small {
+  color: #718199;
+}
+
+
+/* 14. Modal background
+    Used for Add Plan, Edit Plan and View Details */
+
+.home-listing-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 29, 52, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 1000;
+}
+
+
+/* 15. Modal popup container */
+
+.home-listing-modal {
+  background: #fff;
+  border-radius: 15px;
+  width: 100%;
+  max-width: 570px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  box-shadow: 0 20px 65px rgba(0, 0, 0, 0.2);
+}
+
+/* Modal heading */
+.home-listing-modal-header {
+  margin-bottom: 23px;
+}
+
+.home-listing-modal-header h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+/* Close X button */
+.home-listing-close {
+  border: none;
+  background: #edf2f9;
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  font-size: 24px;
+  color: #435b77;
+  cursor: pointer;
+}
+
+
+/* 16. Add Plan and Edit Plan form */
+
+.home-listing-form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+/* Form labels */
+.home-listing-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+/* Required field indicator */
+.home-listing-form label span {
+  color: #b83a47;
+}
+
+/* Form input fields */
+.home-listing-form input,
+.home-listing-form textarea {
+  width: 100%;
+  font-weight: 400;
+}
+
+/* Description text area */
+.home-listing-form textarea {
+  resize: vertical;
+}
+
+/* Two-column form fields */
+.home-listing-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+
+/* 17. Modal footer buttons
+    Cancel, Save, Update and Close */
+
+.home-listing-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+
+/* 18. View Plan Details popup */
+
+.home-listing-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Individual detail boxes */
+.home-listing-details > div:not(.home-listing-modal-actions) {
+  background: #f3f7fd;
+  border-radius: 9px;
+  padding: 13px;
+  min-width: 0;
+}
+
+/* Detail label */
+.home-listing-details span {
+  display: block;
+  color: #718199;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+/* Detail value */
+.home-listing-details strong {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+/* Full-width description and action section */
+.home-listing-details-full,
+.home-listing-details .home-listing-modal-actions {
+  grid-column: 1 / -1;
+}
+
+.home-listing-details p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+
+/* 19. Responsive design for tablets */
+
+@media (max-width: 1100px) {
+  /* Display two listing cards per row */
+  .home-listing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* Display two suggested plans per row */
+  .home-listing-suggestion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* 20. Responsive design for mobile phones */
+
+@media (max-width: 700px) {
+  /* Reduce main page padding */
+  .home-listing-plans {
+    padding: 15px;
+  }
+
+  /* Stack header title and Add Plan button */
+  .home-listing-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .home-listing-header h1 {
+    font-size: 23px;
+  }
+
+  /* Smaller statistics cards */
+  .home-listing-stats {
+    gap: 9px;
+  }
+
+  .home-listing-stat {
+    padding: 14px;
+  }
+
+  .home-listing-stat strong {
+    font-size: 24px;
+  }
+
+  /* Reduce panel padding */
+  .home-listing-panel,
+  .home-listing-suggestions {
+    padding: 15px;
+  }
+
+  /* One listing plan per row */
+  .home-listing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  /* Full-width search controls */
+  .home-listing-controls,
+  .home-listing-controls input {
+    width: 100%;
+  }
+
+  /* Smaller popup padding */
+  .home-listing-modal {
+    padding: 18px;
+  }
+}
+
+
+/* 21. Responsive design for small phones */
+
+@media (max-width: 430px) {
+  /* Stack statistics vertically */
+  .home-listing-stats {
+    grid-template-columns: 1fr;
+  }
+
+  /* Stack suggested plans and form fields */
+  .home-listing-suggestion-grid,
+  .home-listing-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Make the Add/Edit Listing Plan heading clearly visible. */
+.home-listing-modal-header h2 {
+  color: #183452;
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+/* Subtitle below the popup heading. */
+.home-listing-modal-header p {
+  color: #647b99;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Required field indicator beside the label. */
+.home-listing-form label span {
+  color: #d14343;
+}

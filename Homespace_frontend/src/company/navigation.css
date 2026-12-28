@@ -1,0 +1,20 @@
+.hs-desk .hs-rail .hs-logo {text-decoration:none}
+.hs-desk .hs-rail nav {grid-template-columns:minmax(0,1fr)}
+.hs-rail nav .hs-nav-search {display:flex;align-items:center;gap:8px;padding:0 10px;background:#ffffff10;border:1px solid #ffffff30;border-radius:10px;color:#b9d7f9;position:sticky;top:0;background-color:#1a3658;z-index:1}
+.hs-rail .hs-nav-search input[type=search] {min-width:0;width:100%;height:39px;min-height:0;color:white;background:transparent;padding:0;border:0;font-size:14px}
+.hs-rail .hs-nav-search input::placeholder {color:#c4d8ef}
+.hs-desk .hs-rail nav button {display:grid;grid-template-columns:18px minmax(0,1fr) auto;text-align:left;gap:9px;align-items:center;line-height:1.35;font-size:14px;padding:10px;white-space:normal}
+.hs-desk .hs-rail nav button:hover {background:#244570;color:white}
+.hs-desk .hs-rail nav button[aria-current=page] {background:#255ec2;color:white}
+.hs-desk .hs-rail nav .hs-section-toggle {display:flex;justify-content:space-between;min-height:36px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#acc9e9;margin-top:6px;opacity:1}
+.hs-section-toggle[aria-expanded=false] svg {transform:rotate(-90deg)}
+.hs-rail nav button b,.hs-alerts span {background:#d9f5ff;color:#12518a;padding:2px 6px;border-radius:20px;font-size:11px}
+.hs-header .co-actions .hs-alerts {position:relative;display:flex;align-items:center;justify-content:center;min-width:42px}
+.hs-alerts span {position:absolute;right:-5px;top:-7px;background:#c32d44;color:white;border:1px solid white}
+.hs-body .hs-page-tabs {display:flex;flex-wrap:wrap;gap:6px;border-bottom:1px solid #d4e2f4;padding-bottom:10px;margin-bottom:16px}
+.hs-body .hs-page-tabs button {width:auto;font-size:14px;padding:8px 14px;min-height:40px}
+.hs-body .hs-page-tabs button[aria-current=page] {background:#1c56b4;color:white;border-color:#1c56b4}
+@media(max-width:850px) {
+  .hs-desk .hs-rail nav.expanded {grid-template-columns:minmax(0,1fr);overflow:auto;max-height:62dvh}
+  .hs-rail nav .hs-nav-search {margin-top:8px}
+}

@@ -1,0 +1,345 @@
+/* HOMESPACE CHATBOT Floating robot button*/
+/* Floating chatbot robot button */
+.chatbot-robot-button {
+  position: fixed;
+  right: 15px;
+  bottom: 15px;
+  width: 120px;
+  height: 120px;
+  padding: 0;
+  border: none;
+  background: transparent !important;
+  border-radius: 0;
+  cursor: pointer;
+  z-index: 9999;
+  box-shadow: none !important;
+  overflow: visible;
+}
+
+/* Robot GIF - Increased size as per we want */
+
+.chatbot-robot-button img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: transparent;
+  transform: scale(1.35);
+  transform-origin: center;
+}
+
+/* =========================================
+   CHATBOT WINDOW
+   ========================================= */
+
+.chatbot-window {
+  position: fixed;
+  right: 24px;
+  bottom: 125px;
+  z-index: 9998;
+
+  display: flex;
+  flex-direction: column;
+
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  height: 520px;
+  max-height: calc(100vh - 150px);
+
+  overflow: hidden;
+  border: 1px solid #dbe4f0;
+  border-radius: 20px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.2);
+}
+
+/* =========================================
+   CHATBOT HEADER
+   ========================================= */
+
+.chatbot-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 18px 20px;
+
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.chatbot-header strong {
+  display: block;
+  font-size: 16px;
+}
+
+.chatbot-header small {
+  display: block;
+  margin-top: 4px;
+  color: #e0eaff;
+  font-size: 12px;
+}
+
+.chatbot-header button {
+  border: none;
+  background: transparent;
+  color: #ffffff;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+/* =========================================
+   CHATBOT MESSAGE AREA
+   ========================================= */
+
+.chatbot-body {
+  flex: 1;
+  min-height: 0;
+  padding: 18px;
+  overflow-y: auto;
+  background: #f8fafc;
+}
+
+.chatbot-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Common message style */
+.chatbot-message {
+  max-width: 85%;
+  padding: 11px 14px;
+
+  border-radius: 16px;
+
+  font-size: 14px;
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* Bot message */
+.chatbot-message.bot {
+  align-self: flex-start;
+
+  border-bottom-left-radius: 5px;
+
+  background: #e8eef8;
+  color: #1f2937;
+}
+
+/* User message */
+.chatbot-message.user {
+  align-self: flex-end;
+
+  border-bottom-right-radius: 5px;
+
+  background: #2563eb;
+  color: #ffffff;
+}
+
+/* =========================================
+   CHATBOT RESPONSE FORMATTING
+   ========================================= */
+
+.chatbot-message.bot p {
+  margin: 0 0 10px;
+  line-height: 1.6;
+}
+
+.chatbot-message.bot p:last-child {
+  margin-bottom: 0;
+}
+
+.chatbot-message.bot ul,
+.chatbot-message.bot ol {
+  margin: 8px 0;
+  padding-left: 22px;
+}
+
+.chatbot-message.bot li {
+  margin-bottom: 5px;
+}
+
+.chatbot-message.bot strong {
+  font-weight: 700;
+}
+
+.chatbot-message.bot p,
+.chatbot-message.bot li,
+.chatbot-message.bot strong,
+.chatbot-message.bot em {
+  color: inherit;
+}
+
+/* Tables inside chatbot replies */
+.chatbot-message.bot table {
+  width: 100%;
+  margin: 10px 0;
+  border-collapse: collapse;
+}
+
+.chatbot-message.bot th,
+.chatbot-message.bot td {
+  padding: 6px;
+  border: 1px solid #dbe3ef;
+  text-align: left;
+}
+
+/* =========================================
+   CHATBOT INPUT AREA
+   ========================================= */
+
+.chatbot-input-area {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 10px;
+
+  padding: 14px;
+
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.chatbot-input-area input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+
+  padding: 12px 15px;
+
+  border: 1px solid #dbe4f0;
+  border-radius: 24px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  font-size: 14px;
+  outline: none;
+}
+
+.chatbot-input-area input:focus {
+  border-color: #2563eb;
+}
+
+.chatbot-input-area input::placeholder {
+  color: #64748b;
+}
+
+.chatbot-send-button {
+  flex-shrink: 0;
+
+  min-width: 60px;
+  height: 42px;
+  padding: 0 12px;
+
+  border: none;
+  border-radius: 22px;
+
+  background: #0c4ddb;
+  color: #ffffff;
+
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chatbot-send-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   DARK MODE
+   ========================================= */
+
+html[data-theme="dark"] .chatbot-window {
+  border-color: #374151;
+  background: #111827;
+  color: #f9fafb;
+}
+
+html[data-theme="dark"] .chatbot-header {
+  background: #1e40af;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .chatbot-body,
+html[data-theme="dark"] .chatbot-messages {
+  background: #111827;
+  color: #f9fafb;
+}
+
+html[data-theme="dark"] .chatbot-message.bot {
+  background: #263449;
+  color: #f3f4f6;
+}
+
+html[data-theme="dark"] .chatbot-message.user {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .chatbot-input-area {
+  border-top-color: #374151;
+  background: #111827;
+}
+
+html[data-theme="dark"] .chatbot-input-area input {
+  border-color: #4b5563;
+  background: #1f2937;
+  color: #f9fafb;
+}
+
+html[data-theme="dark"] .chatbot-input-area input::placeholder {
+  color: #cbd5e1;
+}
+
+/* =========================================
+   MOBILE RESPONSIVE DESIGN
+   ========================================= */
+
+@media (max-width: 480px) {
+.chatbot-robot-button {
+  right: 5px;
+  bottom: 8px;
+  width: 115px;
+  height: 115px;
+}
+
+  .chatbot-window {
+    right: 12px;
+    bottom: 115px;
+
+    width: calc(100vw - 24px);
+    height: min(520px, calc(100vh - 135px));
+  }
+}
+/* Chatbot paragraph formatting */
+.chatbot-message.bot {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.6;
+}
+
+.chatbot-message.bot p {
+  margin: 0 0 8px;
+}
+
+.chatbot-message.bot p:last-child {
+  margin-bottom: 0;
+}
+
+/* Prevent wide Markdown tables from breaking layout */
+.chatbot-message.bot table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  white-space: nowrap;
+}

@@ -1,0 +1,56 @@
+export function belongs(person,id){
+  return person.branch===id || (["Manager","Agent","Accountant"].includes(person.role)&&person.additional?.includes(id)===true);
+}
+export const controls={
+  Manager:["Create employee","Delete property","Financial reports","Manage payments","Export data"],
+  Agent:["Add property","Export data"]
+};
+const defaults={
+  HR:["Create employee"],
+  Manager:["Add property","Assign property","Approve bookings","Export data"],
+  Accountant:["Financial reports","Manage payments","Export data"]
+};
+export function allowed(user,key){
+  if(user.role==="Admin")return true;
+  if(user.readOnly && !["Financial reports"].includes(key))return false;
+  if(controls[user.role]?.includes(key) && typeof user.grants?.[key]==="boolean")return user.grants[key];
+  return defaults[user.role]?.includes(key) || false;
+}
+export const financial=["Invoice","Payment","Expense","Commissions","Rent collection"];
+export const groups={
+  Dashboard:["Overview","Analytics","Notifications"],
+  Organization:["Branches","People","Roles & permissions","Attendance","Leave"],
+  Properties:["Property","Assigned properties","Manage assignments","Assignment requests","Assignment history","Project","Unit","Floor view","Property map","Documents"],
+  "Sales & CRM":["Lead","Sales pipeline","Enquiries","Follow-ups","Visit","Bookings"],
+  Clients:["Customers","Owners","Tenants","Agreements","Maintenance"],
+  Productivity:["Task","Request","Calendar","Reminders"],
+  Finance:["Invoice","Expense","Payment","Accounts","Transactions","Commissions","Rent collection"],
+  Marketing:["Campaigns","WhatsApp","Email marketing"],
+  Administration:["Reports","Activity","Company settings","Support"]
+};
+export const operations={
+  Leave:["Pending","Approved","Rejected"],
+  Attendance:["Present","Absent","On leave"],
+  Documents:["Pending","Verified"], Enquiries:["New","Contacted","Closed"],
+  Bookings:["Pending","Approved","Rejected"], Agreements:["Active","Ended"],
+  Maintenance:["Open","Resolved"], Reminders:["Open","Done"], Commissions:["Due","Paid"],
+  Campaigns:["Draft","Active","Completed"],Support:["Open","Resolved"]
+};
+export function menusFor(user,base){
+  const set=new Set([...base,"Overview","Notifications","Calendar","Support"]);
+  if(["Admin","Manager","Agent","Accountant"].includes(user.role)){
+    for(const name of ["Analytics","Reports","Reminders","Leave","Attendance"])set.add(name);
+    if(user.role!=="Accountant")for(const name of ["Sales pipeline","Enquiries","Follow-ups","Bookings","Property map","WhatsApp","Email marketing"])set.add(name);
+    if(["Admin","Manager"].includes(user.role))for(const name of ["Branches","People","Attendance","Documents","Customers","Owners","Tenants","Agreements","Maintenance","Campaigns"])set.add(name);
+    if(user.role==="Admin")for(const name of ["Roles & permissions","Company settings"])set.add(name);
+    if(allowed(user,"Financial reports")||allowed(user,"Manage payments"))for(const name of financial)set.add(name);
+    if(allowed(user,"Financial reports"))set.add("Accounts");
+  }
+  if(set.has("Accounts"))set.add("Transactions");
+  if(["Admin","Manager","Agent"].includes(user.role)){
+    set.add("Assigned properties");set.add("Assignment requests");set.add("Floor view");
+    if(user.role!=="Agent"){set.add("Manage assignments");set.add("Assignment history");}
+  }
+  return [...set];
+}
+

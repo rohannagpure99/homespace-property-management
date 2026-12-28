@@ -1,0 +1,16 @@
+{
+  "name": "HomeSpace Business",
+  "short_name": "HomeSpace",
+  "start_url": "/business-demo",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f3f6fc",
+  "theme_color": "#1654b2",
+  "icons": [
+    {
+      "src": "/homespace-app.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -48,7 +48,7 @@ function Chatbot() {
     setChatLoading(true);
 
     try {
-      const token = localStorage.getItem("");
+      const token = localStorage.getItem("token");
 
       console.log("Chatbot API URL:", `${API}/chat`);
 

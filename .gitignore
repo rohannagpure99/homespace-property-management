@@ -1,2 +1,11 @@
 
 backend/backend-error.txt
+
+# Local credentials, runtime data and database exports
+.env
+.env.*
+!.env.example
+*.sqlite*
+*.db
+/real_estate_db.sql
+/Homespace_backend/backend-*.txt

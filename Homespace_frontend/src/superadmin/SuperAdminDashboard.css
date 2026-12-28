@@ -1,0 +1,1481 @@
+
+/* ==================================================
+   HOMESPACE - SUPER ADMIN DASHBOARD
+   Main layout and common colors
+   ================================================== */
+
+.superadmin-layout {
+  --superadmin-sidebar-width: 280px;
+
+  display: flex;
+  min-height: 100vh;
+  background: #f3f6fc;
+  color: #102747;
+  font-family: inherit;
+}
+
+/* Keep padding and borders inside element widths. */
+.superadmin-layout * {
+  box-sizing: border-box;
+}
+
+
+/* ==================================================
+   1. LEFT SIDEBAR
+   ================================================== */
+
+/* Main sidebar shown on the left side of the dashboard. */
+.superadmin-sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  width: var(--superadmin-sidebar-width);
+  padding: 20px 16px 18px;
+
+  background: #1b2e49;
+  color: #f7faff;
+
+  overflow-y: auto;
+  z-index: 20;
+
+  scrollbar-width: thin;
+  scrollbar-color: #7d91a9 transparent;
+}
+
+/* Dragging this area changes the sidebar width. */
+.superadmin-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  width: 9px;
+  cursor: col-resize;
+  z-index: 3;
+  touch-action: none;
+}
+
+.superadmin-resize-handle:hover {
+  background: rgba(103, 173, 255, 0.15);
+}
+
+/* Small visual indicator for the resize handle. */
+.superadmin-resize-grip {
+  width: 3px;
+  height: 45px;
+  border-radius: 8px;
+  background: rgba(175, 207, 248, 0.45);
+  opacity: 0;
+}
+
+.superadmin-resize-handle:hover .superadmin-resize-grip {
+  opacity: 1;
+}
+
+
+/* ==================================================
+   2. HOMESPACE LOGO AND NAVIGATION
+   ================================================== */
+
+/* Center the HomeSpace logo inside the sidebar. */
+.superadmin-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-height: 125px;
+  margin-bottom: 22px;
+  flex-shrink: 0;
+}
+
+.superadmin-logo {
+  width: min(155px, 100%);
+  height: auto;
+  object-fit: contain;
+}
+
+/* Small SUPER ADMIN heading above the navigation. */
+.superadmin-menu-heading {
+  margin: 5px 14px 12px;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  color: #c8d6ea;
+}
+
+/* Arrange the sidebar menu items vertically. */
+.superadmin-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* Common styling for all navigation buttons. */
+.superadmin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+
+  width: 100%;
+  padding: 16px 14px;
+
+  background: transparent;
+  color: #ffffff;
+
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 11px;
+
+  text-align: left;
+  font-family: inherit;
+  font-size: 16px;
+
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.superadmin-nav-item svg {
+  flex-shrink: 0;
+}
+
+/* Highlight a menu item when the mouse moves over it. */
+.superadmin-nav-item:hover {
+  background: #293f5d;
+}
+
+/* Show which dashboard section is currently selected. */
+.superadmin-nav-item.active {
+  background: #344c6c;
+  border-left-color: #58a9ff;
+}
+
+
+/* ==================================================
+   3. SIDEBAR FOOTER AND COLLAPSED SIDEBAR
+   ================================================== */
+
+/* Keep the footer at the bottom of the sidebar. */
+.superadmin-footer {
+  margin-top: auto;
+  padding: 24px 4px 0;
+
+  border-top: 1px solid #42546d;
+  text-align: center;
+  font-size: 13px;
+
+  flex-shrink: 0;
+}
+
+.superadmin-footer strong {
+  color: #ffffff;
+}
+
+.superadmin-footer p {
+  margin: 12px 0 0;
+  color: #bed5f6;
+}
+
+/* Reduce sidebar padding when only icons are visible. */
+.superadmin-icons-only .superadmin-sidebar {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.superadmin-icons-only .superadmin-brand {
+  min-height: 85px;
+  margin-bottom: 15px;
+}
+
+.superadmin-icons-only .superadmin-logo {
+  width: 60px;
+}
+
+/* Hide labels and footer when the sidebar is collapsed. */
+.superadmin-icons-only .superadmin-menu-heading,
+.superadmin-icons-only .superadmin-nav-item span,
+.superadmin-icons-only .superadmin-footer {
+  display: none;
+}
+
+.superadmin-icons-only .superadmin-nav-item {
+  justify-content: center;
+  padding: 16px 8px;
+}
+
+
+/* ==================================================
+   4. MAIN DASHBOARD AREA
+   ================================================== */
+
+/* Main content stays beside the sidebar. */
+.superadmin-main {
+  margin-left: var(--superadmin-sidebar-width);
+  width: calc(100% - var(--superadmin-sidebar-width));
+  min-width: 0;
+  padding: 32px;
+}
+
+/* Top heading and administrator account controls. */
+.superadmin-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 34px;
+}
+
+.superadmin-heading h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.25;
+  color: #0c2443;
+}
+
+.superadmin-heading p {
+  margin: 9px 0 0;
+  color: #577394;
+  font-size: 18px;
+}
+
+.superadmin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+/* SUPER ADMIN role badge. */
+.superadmin-role,
+.superadmin-account-role {
+  display: inline-flex;
+  align-items: center;
+
+  padding: 11px 17px;
+  border-radius: 30px;
+
+  background: #dceaff;
+  color: #0847d9;
+
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+/* ==================================================
+   5. PROFILE CIRCLE AND DROPDOWN MENU
+   ================================================== */
+
+.superadmin-profile-wrapper {
+  position: relative;
+}
+
+/* Button containing the profile avatar and dropdown arrow. */
+.superadmin-profile-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  padding: 3px 6px 3px 3px;
+
+  border: 1px solid #d7e2f1;
+  border-radius: 30px;
+
+  background: #ffffff;
+  color: #4b6383;
+  cursor: pointer;
+}
+
+.superadmin-profile-button:hover {
+  border-color: #72a7f5;
+}
+
+/* Round profile avatar showing the administrator's initial. */
+.superadmin-profile-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 39px;
+  height: 39px;
+  flex-shrink: 0;
+
+  border-radius: 50%;
+  background: #2458a2;
+  color: #ffffff;
+
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* Larger avatar used inside the profile dropdown. */
+.superadmin-profile-circle.large {
+  width: 47px;
+  height: 47px;
+  font-size: 20px;
+}
+
+/* Extra-large avatar used on the View Profile page. */
+.superadmin-profile-circle.extra-large {
+  width: 78px;
+  height: 78px;
+  font-size: 32px;
+}
+
+/* Dropdown containing View Profile, Edit Profile and Logout. */
+.superadmin-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+
+  width: min(300px, calc(100vw - 28px));
+  padding: 8px;
+
+  background: #ffffff;
+  border: 1px solid #dce5f1;
+  border-radius: 14px;
+
+  box-shadow: 0 14px 35px rgba(13, 37, 70, 0.16);
+  z-index: 50;
+}
+
+/* Profile information displayed at the top of the dropdown. */
+.superadmin-profile-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 9px 15px;
+}
+
+.superadmin-profile-info div {
+  min-width: 0;
+}
+
+.superadmin-profile-info strong {
+  display: block;
+  font-size: 15px;
+}
+
+.superadmin-profile-info small {
+  display: block;
+  margin-top: 4px;
+  color: #647b99;
+  overflow-wrap: anywhere;
+}
+
+/* Common style for profile dropdown actions. */
+.superadmin-profile-dropdown > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  width: 100%;
+  padding: 12px;
+
+  border: 0;
+  border-radius: 8px;
+
+  background: transparent;
+  color: #213b5e;
+
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.superadmin-profile-dropdown > button:hover {
+  background: #f0f5fc;
+}
+
+.superadmin-profile-divider {
+  margin: 7px 0;
+  border-top: 1px solid #e3eaf3;
+}
+
+/* Display Logout in red to distinguish it from other actions. */
+.superadmin-profile-dropdown > .superadmin-logout-button {
+  color: #bf3030;
+}
+
+.superadmin-profile-dropdown > .superadmin-logout-button:hover {
+  background: #fff1f1;
+}
+
+
+/* ==================================================
+   6. DASHBOARD OVERVIEW CARDS
+   ================================================== */
+
+/* Display four dashboard statistics in one row. */
+.superadmin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 26px;
+}
+
+/* Common design for statistic cards and content panels. */
+.superadmin-stat-card,
+.superadmin-panel {
+  background: #ffffff;
+  border: 1px solid #d8e3f1;
+  border-radius: 18px;
+}
+
+.superadmin-stat-card {
+  min-height: 185px;
+  padding: 26px 28px;
+}
+
+.superadmin-stat-card p {
+  margin: 0;
+  color: #5a7699;
+  font-size: 20px;
+}
+
+.superadmin-stat-card h2 {
+  margin: 23px 0 14px;
+  color: #0c2443;
+  font-size: 31px;
+}
+
+.superadmin-stat-card small {
+  color: #8da3c1;
+  font-size: 15px;
+}
+
+/* White panel used for the platform overview and other sections. */
+.superadmin-panel {
+  padding: 27px 29px;
+}
+
+.superadmin-panel h2 {
+  margin: 0 0 10px;
+  color: #0c2443;
+  font-size: 26px;
+}
+
+.superadmin-panel p {
+  margin: 0;
+  color: #5d779a;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+
+/* ==================================================
+   7. VIEW PROFILE AND EDIT PROFILE PAGE
+   ================================================== */
+
+.superadmin-account-panel {
+  max-width: 900px;
+}
+
+/* Link used to return to the dashboard overview. */
+.superadmin-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  margin-bottom: 24px;
+  padding: 0;
+
+  border: 0;
+  background: transparent;
+  color: #2563b5;
+
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Profile heading with a large avatar and role badge. */
+.superadmin-account-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+
+  padding: 26px 0;
+  border-bottom: 1px solid #e1e9f3;
+}
+
+.superadmin-account-hero h3 {
+  margin: 0 0 9px;
+  font-size: 23px;
+}
+
+.superadmin-account-role {
+  padding: 7px 12px;
+}
+
+/* Profile details such as email, phone and account role. */
+.superadmin-account-details {
+  display: grid;
+  gap: 14px;
+  margin: 24px 0;
+}
+
+.superadmin-account-details > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 16px;
+  background: #f5f8fd;
+  border-radius: 11px;
+}
+
+.superadmin-account-details svg {
+  color: #557cae;
+  flex-shrink: 0;
+}
+
+.superadmin-account-details small {
+  display: block;
+  margin-bottom: 4px;
+  color: #69809d;
+}
+
+.superadmin-account-details strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.superadmin-panel .superadmin-account-note {
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+/* Primary blue button used for saving and editing. */
+.superadmin-primary-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 12px 18px;
+
+  border: 0;
+  border-radius: 9px;
+
+  background: #225eb2;
+  color: #ffffff;
+
+  font: inherit;
+  cursor: pointer;
+}
+
+.superadmin-primary-button:hover {
+  background: #164b93;
+}
+
+
+/* ==================================================
+   8. USER MANAGEMENT PAGE
+   ================================================== */
+
+/* Arrange the user management sections vertically. */
+.superadmin-users-page {
+  display: grid;
+  gap: 22px;
+}
+
+/* Page heading and Refresh button. */
+.superadmin-users-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.superadmin-users-eyebrow {
+  display: block;
+  margin-bottom: 9px;
+
+  color: #3771b7;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+}
+
+.superadmin-users-heading h2 {
+  margin: 0;
+  color: #132a47;
+  font-size: 27px;
+}
+
+.superadmin-users-heading p,
+.superadmin-directory-heading p {
+  margin: 7px 0 0;
+  color: #71839c;
+  font-size: 14px;
+}
+
+/* Refresh button reloads users from the backend. */
+.superadmin-users-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 11px 15px;
+
+  border: 1px solid #d8e3f1;
+  border-radius: 10px;
+
+  background: #ffffff;
+  color: #24476e;
+
+  font: inherit;
+  cursor: pointer;
+}
+
+.superadmin-users-refresh:hover {
+  background: #eef5ff;
+}
+
+
+/* ==================================================
+   9. USER STATISTICS CARDS
+   ================================================== */
+
+/* Show Total Users, Super Admins and Regular Users. */
+.superadmin-user-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Individual user statistic card. */
+.superadmin-user-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+
+  padding: 21px 23px;
+
+  border: 1px solid #dce6f1;
+  border-radius: 16px;
+
+  background: #ffffff;
+  box-shadow: 0 4px 15px rgba(25, 53, 88, 0.035);
+}
+
+/* Small icon at the top of each statistic card. */
+.superadmin-metric-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 40px;
+  height: 40px;
+  margin-bottom: 6px;
+
+  border-radius: 11px;
+  background: #eaf2ff;
+  color: #2564b1;
+}
+
+.superadmin-user-metric > span:nth-child(2) {
+  color: #667b96;
+  font-size: 14px;
+}
+
+.superadmin-user-metric strong {
+  color: #102a4b;
+  font-size: 31px;
+  line-height: 1.1;
+}
+
+.superadmin-user-metric small {
+  color: #8b9bb0;
+  font-size: 12px;
+}
+
+
+/* ==================================================
+   10. USER DIRECTORY
+   ================================================== */
+
+/* Main white container holding the user table. */
+.superadmin-user-directory {
+  min-width: 0;
+  padding: 24px;
+
+  background: #ffffff;
+  border: 1px solid #dce6f1;
+  border-radius: 17px;
+}
+
+/* Directory heading and total user count. */
+.superadmin-directory-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.superadmin-directory-heading h3 {
+  margin: 0;
+  color: #132a47;
+  font-size: 21px;
+}
+
+.superadmin-directory-total {
+  padding: 7px 12px;
+
+  border-radius: 20px;
+  background: #edf4fd;
+  color: #35618e;
+
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+/* ==================================================
+   11. SEARCH AND ROLE FILTER
+   ================================================== */
+
+/* Keep the search field and role filter in one toolbar. */
+.superadmin-users-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0 16px;
+}
+
+/* Search field with a search icon. */
+.superadmin-user-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  flex: 1 1 270px;
+  min-width: 0;
+  padding: 0 13px;
+
+  border: 1px solid #d5e0ed;
+  border-radius: 10px;
+
+  color: #8294aa;
+}
+
+.superadmin-users-toolbar .superadmin-user-search input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 0;
+
+  border: 0;
+  outline: 0;
+
+  background: transparent;
+  color: #142b4c;
+  font: inherit;
+}
+
+/* Highlight the search field when the user types. */
+.superadmin-user-search:focus-within {
+  border-color: #478ce0;
+  box-shadow: 0 0 0 3px #e7f1ff;
+}
+
+/* Dropdown for filtering users by their assigned role. */
+.superadmin-users-toolbar select {
+  flex: 0 1 200px;
+  min-height: 47px;
+  padding: 12px 14px;
+
+  border: 1px solid #d5e0ed;
+  border-radius: 10px;
+
+  background: #ffffff;
+  color: #142b4c;
+  font: inherit;
+}
+
+/* Display how many users match the current filters. */
+.superadmin-users-count {
+  margin-bottom: 12px;
+  color: #536987;
+  font-size: 13px;
+}
+
+
+/* ==================================================
+   12. PROFESSIONAL USER TABLE
+   ================================================== */
+
+/* Allow scrolling if the table is wider than the screen. */
+.superadmin-users-table-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+
+  border: 1px solid #dce5f1;
+  border-radius: 12px;
+}
+
+/* Main table containing user details. */
+.superadmin-users-table {
+  width: 100%;
+  min-width: 660px;
+
+  border-collapse: collapse;
+  text-align: left;
+}
+
+/* Shared spacing for table headings and data cells. */
+.superadmin-users-table th,
+.superadmin-users-table td {
+  padding: 15px 18px;
+  border-bottom: 1px solid #e5edf5;
+}
+
+/* Table headings. */
+.superadmin-users-table th {
+  background: #f2f6fc;
+  color: #6c819a;
+
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.superadmin-users-table td {
+  font-size: 14px;
+}
+
+/* Highlight the row when the mouse moves over it. */
+.superadmin-users-table tbody tr:hover {
+  background: #f9fbff;
+}
+
+/* Remove the bottom border from the final row. */
+.superadmin-users-table tr:last-child td {
+  border-bottom: none;
+}
+
+
+/* ==================================================
+   13. USER AVATAR, NAME AND EMAIL
+   ================================================== */
+
+/* Place the avatar beside the user's information. */
+.superadmin-user-identity,
+.superadmin-user-modal-identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Small avatar showing the first letter of the user. */
+.superadmin-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+
+  border-radius: 12px;
+  background: #e6effd;
+  color: #285e9f;
+
+  font-weight: 800;
+}
+
+/* Larger avatar used inside the user details popup. */
+.superadmin-user-avatar.large {
+  flex-basis: 54px;
+  width: 54px;
+  height: 54px;
+  font-size: 22px;
+}
+
+/* Display the user's name in bold. */
+.superadmin-user-identity strong,
+.superadmin-user-modal-identity strong {
+  display: block;
+
+  color: #183452;
+  font-size: 14px;
+  font-weight: 700;
+
+  overflow-wrap: anywhere;
+}
+
+/* Secondary information displayed below the name. */
+.superadmin-user-identity small,
+.superadmin-user-modal-identity small {
+  display: block;
+  margin-top: 4px;
+
+  color: #7b8da3;
+  font-size: 12px;
+
+  overflow-wrap: anywhere;
+}
+
+.superadmin-user-id {
+  color: #7488a0;
+}
+
+
+/* ==================================================
+   14. USER ROLE BADGES
+   ================================================== */
+
+/* Common badge used for user roles. */
+.superadmin-user-role-tag {
+  display: inline-block;
+  padding: 5px 10px;
+
+  border-radius: 99px;
+  background: #eef2f7;
+  color: #48617d;
+
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+/* Give administrative roles a blue badge. */
+.superadmin-user-role-tag.is-admin {
+  background: #e8efff;
+  color: #285bb4;
+}
+
+
+/* ==================================================
+   15. VIEW USER AND ACTION MENU
+   ================================================== */
+
+/* Arrange the View button and three-dot action button. */
+.superadmin-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Buttons used for viewing and managing users. */
+.superadmin-user-view,
+.superadmin-user-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  padding: 8px 11px;
+
+  border: 1px solid #dce6f1;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #2a5b97;
+
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.superadmin-user-view:hover,
+.superadmin-user-more:hover {
+  background: #edf5ff;
+}
+
+/* Position the action menu beside the selected button. */
+.superadmin-user-menu-wrap {
+  position: relative;
+}
+
+.superadmin-user-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+
+  min-width: 190px;
+  padding: 5px;
+
+  border: 1px solid #dce6f1;
+  border-radius: 10px;
+
+  background: #ffffff;
+  box-shadow: 0 12px 25px rgba(20, 43, 72, 0.15);
+  z-index: 10;
+}
+
+/* Options displayed inside the action menu. */
+.superadmin-user-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  width: 100%;
+  padding: 10px;
+
+  border: 0;
+  border-radius: 6px;
+
+  background: transparent;
+  color: #284b73;
+
+  text-align: left;
+  cursor: pointer;
+}
+
+.superadmin-user-menu button:hover {
+  background: #f1f6fd;
+}
+
+
+/* ==================================================
+   16. EMPTY STATES AND SUCCESS MESSAGES
+   ================================================== */
+
+/* Message displayed when there are no users or matches. */
+.superadmin-user-empty,
+.superadmin-no-results {
+  padding: 30px;
+  color: #6f829a;
+  text-align: center;
+}
+
+/* Success message displayed after a completed operation. */
+.superadmin-user-success {
+  padding: 12px;
+  border-radius: 8px;
+
+  background: #edf9f0;
+  color: #216a39;
+}
+
+
+/* ==================================================
+   17. VIEW USER AND MANAGE ROLE POPUP
+   ================================================== */
+
+/* Dark overlay behind the user details popup. */
+.superadmin-user-modal-backdrop {
+  position: fixed;
+  inset: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 18px;
+
+  background: rgba(13, 31, 54, 0.55);
+  z-index: 100;
+}
+
+/* Main popup container. */
+.superadmin-user-modal {
+  width: min(100%, 500px);
+  max-height: 90vh;
+  overflow-y: auto;
+
+  padding: 26px;
+
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.2);
+}
+
+/* Popup title and close button. */
+.superadmin-user-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.superadmin-user-modal-header h3 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.superadmin-user-modal-header button {
+  width: 35px;
+  height: 35px;
+
+  border: 0;
+  border-radius: 8px;
+
+  background: #f3f6fa;
+  cursor: pointer;
+}
+
+/* Avatar and email inside the popup. */
+.superadmin-user-modal-identity {
+  padding: 22px 0;
+  border-bottom: 1px solid #e7edf5;
+}
+
+/* Two-column layout for account information. */
+.superadmin-user-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.superadmin-user-detail-grid > div {
+  padding: 14px;
+  border-radius: 10px;
+  background: #f4f7fb;
+}
+
+.superadmin-user-detail-grid small {
+  display: block;
+  margin-bottom: 6px;
+  color: #7387a0;
+}
+
+.superadmin-user-detail-grid strong {
+  color: #1e3c60;
+}
+
+
+/* ==================================================
+   18. ROLE MANAGEMENT FORM
+   ================================================== */
+
+/* Label shown above the role selection dropdown. */
+.superadmin-user-role-label {
+  display: block;
+  margin-bottom: 9px;
+
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Dropdown used to select a new role for a user. */
+
+/* ==================================================
+   CHANGE USER ROLE DROPDOWN
+   Show the selected role clearly
+   ================================================== */
+
+/* Style the role selection dropdown. */
+.superadmin-user-modal select {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+
+  /* White background with dark text. */
+  background-color: #ffffff;
+  color: #183452;
+
+  /* Dropdown border and rounded corners. */
+  border: 1px solid #cfdaea;
+  border-radius: 9px;
+
+  /* Use the same font as the dashboard. */
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 500;
+
+  /* Show the dropdown arrow. */
+  appearance: auto;
+  cursor: pointer;
+}
+
+/* Highlight the dropdown when it is selected. */
+.superadmin-user-modal select:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Make every role option readable. */
+.superadmin-user-modal select option {
+  background-color: #ffffff;
+  color: #183452;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+
+/* Small guidance text below the role dropdown. */
+.superadmin-user-role-help {
+  color: #7a8ca2;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Error message displayed if a role update fails. */
+.superadmin-user-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+
+  padding: 12px;
+  border-radius: 9px;
+
+  background: #fff0f0;
+  color: #a62929;
+  font-size: 13px;
+}
+
+/* Save and Cancel buttons at the bottom of the popup. */
+.superadmin-user-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 25px;
+}
+
+/* Cancel button styling. */
+.superadmin-user-cancel {
+  padding: 12px 18px;
+
+  border: 1px solid #d7e1ec;
+  border-radius: 9px;
+
+  background: #ffffff;
+  color: #385572;
+  cursor: pointer;
+}
+
+/* Disabled buttons cannot be clicked during saving. */
+.superadmin-user-modal-footer button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+
+/* ==================================================
+   19. RESPONSIVE DESIGN - TABLETS
+   ================================================== */
+
+/* Show two overview cards per row on smaller desktops. */
+@media (max-width: 1200px) {
+  .superadmin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Show two user statistic cards per row on tablets. */
+@media (max-width: 900px) {
+  .superadmin-user-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* ==================================================
+   20. RESPONSIVE DESIGN - MOBILE SIDEBAR
+   ================================================== */
+
+.superadmin-mobile-toggle,
+.superadmin-backdrop {
+  display: none;
+}
+
+@media (max-width: 768px) {
+
+  /* Show a menu button at the top-left of the mobile screen. */
+  .superadmin-mobile-toggle {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+
+    border: 0;
+    border-radius: 9px;
+
+    background: #1b2e49;
+    color: #ffffff;
+
+    cursor: pointer;
+    z-index: 65;
+  }
+
+  /* Hide the sidebar outside the mobile screen by default. */
+  .superadmin-sidebar {
+    width: min(280px, 84vw);
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    z-index: 60;
+  }
+
+  /* Bring the sidebar into view when the menu is opened. */
+  .superadmin-sidebar.superadmin-sidebar-open {
+    transform: translateX(0);
+  }
+
+  /* Sidebar resizing is not needed on mobile devices. */
+  .superadmin-resize-handle {
+    display: none;
+  }
+
+  /* Let the main content use the full screen width. */
+  .superadmin-main {
+    margin-left: 0;
+    width: 100%;
+    padding: 72px 16px 24px;
+  }
+
+  .superadmin-header {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .superadmin-heading h1 {
+    font-size: 23px;
+  }
+
+  .superadmin-heading p {
+    font-size: 14px;
+  }
+
+  .superadmin-role {
+    display: none;
+  }
+
+  /* Adjust the dashboard cards for smaller screens. */
+  .superadmin-stats {
+    gap: 12px;
+  }
+
+  .superadmin-stat-card {
+    min-height: 150px;
+    padding: 19px;
+  }
+
+  .superadmin-stat-card p {
+    font-size: 15px;
+  }
+
+  .superadmin-stat-card h2 {
+    margin: 16px 0 10px;
+    font-size: 25px;
+  }
+
+  .superadmin-stat-card small {
+    font-size: 12px;
+  }
+
+  .superadmin-panel {
+    padding: 20px;
+  }
+
+  .superadmin-panel h2 {
+    font-size: 22px;
+  }
+
+  .superadmin-panel p {
+    font-size: 15px;
+  }
+
+  /* Dark background displayed when the mobile sidebar is open. */
+  .superadmin-backdrop {
+    position: fixed;
+    inset: 0;
+
+    display: block;
+    border: 0;
+
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 55;
+  }
+}
+
+
+/* ==================================================
+   21. RESPONSIVE DESIGN - MOBILE USER MANAGEMENT
+   ================================================== */
+
+@media (max-width: 600px) {
+
+  /* Stack all user statistic cards vertically. */
+  .superadmin-user-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .superadmin-user-directory {
+    padding: 15px;
+  }
+
+  .superadmin-users-heading h2 {
+    font-size: 23px;
+  }
+
+  .superadmin-user-metric {
+    padding: 16px;
+  }
+
+  .superadmin-user-modal {
+    padding: 20px;
+  }
+
+  /* Show user details in one column inside the popup. */
+  .superadmin-user-detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ==================================================
+   22. RESPONSIVE DESIGN - SMALL PHONES
+   ================================================== */
+
+@media (max-width: 420px) {
+
+  /* Display one dashboard overview card per row. */
+  .superadmin-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .superadmin-header-actions {
+    gap: 5px;
+  }
+
+  .superadmin-profile-circle {
+    width: 35px;
+    height: 35px;
+  }
+}
+
+.superadmin-sidebar-size {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+.superadmin-sidebar-size-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #e4efff;
+  background: #263f60;
+  border: 1px solid #486280;
+  border-radius: 8px;
+}
+.superadmin-sidebar-size-button:hover { background: #355477; }
+.superadmin-sidebar-size-button:focus-visible { outline: 2px solid #9ac8ff; outline-offset: 3px; }
+.superadmin-icons-only .superadmin-sidebar-size { justify-content: center; }
+@media (max-width: 768px) {
+  .superadmin-sidebar-size { display: none; }
+  .superadmin-icons-only .superadmin-sidebar { padding-inline: 16px; }
+  .superadmin-icons-only .superadmin-nav-item { justify-content: flex-start; padding-inline: 15px; }
+  .superadmin-icons-only .superadmin-nav-item span, .superadmin-icons-only .superadmin-menu-heading { display: initial; }
+}

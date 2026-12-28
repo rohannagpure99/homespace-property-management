@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "nodemailer": "11.1.0",
+    "otpauth": "9.6.0",
+    "stripe": "23.4.0"
+  }
+}

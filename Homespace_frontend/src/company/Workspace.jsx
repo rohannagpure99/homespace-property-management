@@ -1,0 +1,320 @@
+import {navigationFor,activeNotice} from "./menuModel";
+import {SideMenu,PageTabs,Alerts} from "./Navigation";
+import PropertyBrowser from "./PropertyBrowser";
+import {Languages} from "lucide-react";
+import {LanguageContext,preference,translator,useText} from "./language";
+import {Directory,Profile,Showcase} from "./DashboardParts";
+import {Ledger,SectionStats,Timeline} from "./OperationsPanels";
+import PropertyTransfer from "./PropertyTransfer";
+import {useEffect,useState} from "react";
+import {Link,useNavigate} from "react-router-dom";
+import {Account,Review,FormButton,BranchForm,Offices,Invite,Membership} from "./Organization";
+import {allowed,menusFor,belongs} from "../../business-server/companyPolicy.mjs";
+import {Employee,Operations,Pipeline} from "./BusinessPanels";
+import {Insights,Agenda} from "./Insights";
+import {RecordTools,PropertyMap} from "./PropertyTools";
+
+import Chatbot from "../components/chatbot/Chatbot";
+import {canCreate,canChange,outsiders,stages,titles,today,openLead} from "../../business-server/companyRules.mjs";
+import {request,rupees} from "./api";
+import {Notice} from "./CompanyPortal";
+
+const menus={
+  Admin:["Branches","People","Property","Lead","Task","Visit","Project","Unit","Request","Invoice","Expense","Payment","Accounts","Activity"],
+  HR:["People","Attendance","Leave"],
+  Manager:["Property","Lead","Task","Visit","Project","Unit","Request"],
+  Agent:["Property","Lead","Task","Visit","Project","Unit","Request"],
+  Accountant:["Invoice","Expense","Payment","Accounts"],
+  Customer:["Visit","Unit","Invoice","Payment","Request"],
+  Owner:["Unit","Request","Invoice","Payment","Visit"],
+  Tenant:["Unit","Invoice","Payment","Request","Visit"]
+};
+const sum=rows=>rows.reduce((v,r)=>v+(r.cents||0),0);
+const byId=(list,id)=>list.find(item=>item.id===id);
+
+
+function OwnerDetails({person,branches,rows}){
+  const linked=rows.filter(r=>r.owner===person.id&&["Property","Unit"].includes(r.kind));
+  return <>
+    <small>{byId(branches,person.branch)?.name}</small>
+    {person.phone&&<a href={"tel:"+person.phone}>{person.phone}</a>}
+    {person.address&&<p>{person.address}</p>}
+    {linked.length?linked.map(r=><strong key={r.id}>{r.kind==="Unit"?byId(rows,r.project)?.title+" · Flat ":""}{r.title}</strong>):<small>No linked property</small>}
+  </>;
+}
+
+function Entry({page,branch,people,rows,user,save}) {
+  const t=useText();
+  const staff=people.filter(p=>p.enabled && belongs(p,branch));
+  if(!canCreate(user,page)||user.readOnly)return null;
+  const options=(items,name,label,required=false)=><label>{t(label)}
+    <select name={name} required={required}><option value="">{t(required?"Choose one":"Automatic / none")}</option>
+      {items.map(item=><option key={item.id} value={item.id}>{item.name||item.title}</option>)}
+    </select></label>;
+
+  return <FormButton primary drawer={["Lead","Invoice","Project","Property"].includes(page)}
+    label={"+ "+t("Add")+" · "+t(titles[page])} save={save}
+    build={input=>({...input,action:"create",kind:page,branch})}>
+    <div className="co-fields">
+      <label>{t(page==="Unit"?"Unit number":page==="Lead"?"Customer name":"Title or reference")}
+        <input name="title" maxLength={120} required/></label>
+      {page==="Lead" && <><label>Preferred location<input name="location"/></label><label>Expected revenue (₹)<input name="expected" type="number" min="1"/></label>
+        <label>{t("Phone or email")}<input name="contact" required/></label>
+        <label>{t("Source")}<select name="source">{["Website","Referral","Walk-in","Campaign","Call"].map(source=><option key={source} value={source}>{t(source)}</option>)}</select></label>
+        <label>{t("Priority")}<select name="priority"><option value="Warm">{t("Warm")}</option><option value="Hot">{t("Hot")}</option><option value="Cold">{t("Cold")}</option></select></label>
+      </>}
+      {["Task","Visit","Lead","Request"].includes(page) && ["Admin","Manager"].includes(user.role) &&
+        options(staff.filter(p=>["Manager","Agent"].includes(p.role)),"assignee","Assigned staff")}
+      {["Lead","Visit","Invoice","Request"].includes(page) && !outsiders.includes(user.role) &&
+        options(staff.filter(p=>outsiders.includes(p.role)),"client","Contact",["Visit","Invoice"].includes(page))}
+      {["Task","Visit","Lead","Invoice","Expense"].includes(page) && <label>{t(page==="Lead"?"Follow-up date":page==="Visit"?"Visit date":page==="Expense"?"Expense date":"Due date")}
+        <input type="date" name="due" required defaultValue={today()}/></label>}
+      {page==="Visit" && <label>{t("Visit time")}<input type="time" name="time" required/></label>}
+      {page==="Property" && <>
+        <label>{t("Property type")}<input name="type" list="property-kinds" required/><datalist id="property-kinds">{["Apartment","Flat","Villa","Bungalow","House","Land","Commercial","PG"].map(type=><option key={type}>{type}</option>)}</datalist></label>
+        <label>{t("Address")}<input name="location" required/></label>
+        <label>{t("City")}<input name="city" required/></label>
+      </>}
+      {page==="Project" && <label>{t("Location")}<input name="location" required/></label>}
+      {page==="Unit" && <>
+        {options(rows.filter(r=>r.kind==="Project" && r.branch===branch),"project","Project",true)}
+        <label>{t("Tower")}<input name="tower" required/></label><label>{t("Floor")}<input name="floor" required/></label>
+        {options(staff.filter(p=>p.role==="Owner"),"owner","Property owner")}
+      </>}
+      {["Property","Unit","Lead","Invoice","Expense"].includes(page) &&
+        <label>{t(page==="Lead"?"Budget":"Amount")} (₹)<input name="amount" type="number" min="0.01" step="0.01" required={page!=="Lead"}/></label>}
+    </div>
+
+  </FormButton>;
+}
+
+function Record({row,people,rows,save,busy,user,children}) {
+  const t=useText();
+  const [next,setNext]=useState("");
+  const [owner,setOwner]=useState("");
+  const unit=row.kind==="Unit";
+  const canEdit=canChange(user,row);
+  const choices=unit ? {Available:["Reserved","Rented"],Reserved:["Sold","Available"],Rented:["Available"],Sold:[]}[row.state] :
+    row.kind==="Invoice" && row.state==="Paid"?[]:(stages[row.kind]||[]).filter(s=>s!==row.state);
+  const staff=people.filter(p=>belongs(p,row.branch) && p.enabled);
+  const assigned=byId(people,row.assignee);
+  async function update(e) {
+    e.preventDefault();
+    if(await save({...Object.fromEntries(new FormData(e.currentTarget)),action:"stage",id:row.id,state:next}))setNext("");
+  }
+  return <article className="co-card">
+    {row.photo && <img className="hs-photo" src={row.photo} alt={row.title}/>}
+    {row.demo && <small>{t("Demo record")}</small>}
+    <div className="co-heading"><h3>{row.title}</h3>{!unit&&<span className="co-badge">{t(row.state)}</span>}</div>
+    {unit && <p>{byId(rows,row.project)?.title} · {t("Tower")} {row.tower} · {t("Floor")} {row.floor}</p>}
+    <div className="co-tags">
+      {[row.type,row.location,row.city,t(row.priority),t(row.source),row.contact,assigned?.name,byId(people,row.client)?.name,row.due,row.time,row.reason].filter(Boolean)
+        .map((value,index)=><span key={index}>{value}</span>)}
+    </div>
+    {row.cents!=null && <strong>{rupees(row.cents)}</strong>}
+    {children}{row.legacy&&<details><summary>Property specifications</summary>
+      {Object.entries(row.legacy).filter(([key])=>!["id","status","price","image_url","verified"].includes(key)&&!key.endsWith("_id")).map(([key,value])=><p key={key}>{key.replaceAll("_"," ")} · {value}</p>)}
+    </details>}
+    {row.kind==="Property"&&user.role==="Agent"&&!user.readOnly&&row.assignee!==user.id&&
+      (rows.some(r=>r.kind==="Assignment requests"&&r.property===row.id&&r.state==="Pending")?<small>Request pending</small>:<button onClick={()=>save({action:"requestProperty",id:row.id})}>Request assignment</button>)}
+    <RecordTools {...{row,user,save,canEdit}}/>
+    {row.kind==="Payment" && <a download={"receipt-"+row.id+".txt"} href={"data:text/plain;charset=utf-8,"+encodeURIComponent(
+      [row.demo?"DEMO ONLY - NOT PROOF OF PAYMENT":"HomeSpace",row.title,"Receipt "+row.id,"Invoice "+row.invoice,row.due,rupees(row.cents),"Payment recorded by staff"].join("\n"))}>{t("Download receipt")}</a>}
+    {canEdit && choices.length>0 && <form className="co-actions" onSubmit={update}>
+      <select aria-label={"Status for "+row.title} value={next} required onChange={e=>setNext(e.target.value)}>
+        <option value="">{t("Change status")}</option>{choices.map(s=><option key={s} value={s}>{t(s)}</option>)}</select>
+      {next==="Lost" && <input placeholder="Loss reason" aria-label="Reason for loss" name="reason" required/>}
+      {unit && ["Reserved","Rented"].includes(next) && <select name="client" required aria-label="New occupant">
+        <option value="">{t(next==="Rented"?"Select tenant":"Select customer")}</option>
+        {staff.filter(p=>p.role===(next==="Rented"?"Tenant":"Customer")).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select>}
+      <button disabled={!next || busy}>{t(row.kind==="Invoice"?"Record payment":"Apply")}</button>
+    </form>}
+    {canEdit && ["Admin","Manager"].includes(user.role) && ["Lead","Task","Visit","Request","Property"].includes(row.kind) &&
+      <div className="co-actions"><select value={owner} aria-label="Assign staff" onChange={e=>setOwner(e.target.value)}>
+        <option value="">{t("Select staff")}</option>{staff.filter(p=>["Agent","Manager"].includes(p.role)).map(p=>
+          <option value={p.id} key={p.id}>{p.name}</option>)}</select>
+        <button disabled={busy||!owner} onClick={()=>save({action:"assign",id:row.id,assignee:owner})}>{t("Assign")}</button></div>}
+  </article>;
+}
+
+export default function Workspace() {
+  const [choice,setChoice]=useState(null);
+  const [data,setData]=useState(null);
+  const [hideDemo,setHideDemo]=useState(false);
+  const [requested,setPage]=useState(()=>location.hash.slice(1).replaceAll("%20"," ")||"Overview");
+  const [selected,select]=useState("");
+  const [allCities,setAllCities]=useState(false);
+  const [query,search]=useState("");
+  const [error,setError]=useState("");
+  const [result,setResult]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const navigate=useNavigate();
+  useEffect(()=>{
+    const change=()=>setPage(location.hash.slice(1).replaceAll("%20"," ")||"Overview");
+    window.addEventListener("hashchange",change);
+    return ()=>window.removeEventListener("hashchange",change);
+  },[]);
+  async function load() {
+    try {setData(await request("workspace"));setError("");}
+    catch(err){setData(null);setError(err.message);}
+  }
+  useEffect(()=>{let live=true;request("workspace").then(value=>{if(live)setData(value);}).catch(err=>{if(live)setError(err.message);});
+    return ()=>{live=false;};},[]);
+  async function save(input,report=setError) {
+    setBusy(true);setResult(null);setError("");
+    try {
+      const response=await request(input.action==="sendSetup"?"send-setup":"action",{...input,version:data.version});
+      setResult(response.message||response.url?response:{...response,message:"Saved successfully."});
+      await load();
+      return true;
+    } catch(err) {report(err.message);return false;}
+    finally {setBusy(false);}
+  }
+  function go(name){window.location.assign("#"+name);setPage(name);setResult(null);setError("");search("");}
+  if(!data)return <section className="co-card">{error||"Loading workspace…"}{error && <Link to="/company/login">Company sign in</Link>}</section>;
+  const {company,user,branches,people,activity,mail}=data;
+  const account=company.id+"."+user.id;
+  const language=choice?.account===account?choice.language:preference(account);
+  const t=translator(language);
+  function switchLanguage(event){
+    const language=event.target.value;
+    setChoice({account,language});
+    try {localStorage.setItem("homespace.language."+account,language);} catch { /* Session only */ }
+  }
+  const metrics=(items)=><div className="co-metrics">{items.map(([label,value])=>
+  <article key={label}>{t(label)}<strong>{value}</strong></article>)}</div>;
+  const items=menusFor(user,menus[user.role]);
+  const page=requested==="Reports" && items.includes("Analytics") ? "Analytics" : items.includes(requested)?requested:"Overview";
+  const navigation=navigationFor(items);
+  const section=navigation.flatMap(group=>group.links).find(link=>link.pages.includes(page));
+  const clientRole=({Customers:"Customer",Owners:"Owner",Tenants:"Tenant"})[page];
+  const branch=byId(branches,selected)?.id || branches[0].id;
+  const office=byId(branches,branch);
+  const allProperties=page==="Property"&&allCities;
+  const allOwners=page==="Owners"&&allCities;
+  const scope=allProperties||allOwners?"all":branch;
+  const rows=data.rows.filter(r=>(allProperties||r.branch===branch) && (!hideDemo || !r.demo));
+  const branchPeople=people.filter(p=>belongs(p,branch) || (!p.branch && p.role==="Admin" && branch===branches[0].id));
+  const events=activity.filter(item=>{
+    const ref=byId(data.rows,item.ref);
+    const location=item.branch || ref?.branch;
+    return (!location || location===branch) && (!hideDemo || !(item.demo || ref?.demo));
+  }).sort((a,b)=>b.time.localeCompare(a.time));
+  const group=kind=>rows.filter(r=>r.kind===kind);
+  const counts={
+    Request:group("Request").filter(r=>r.state==="Open").length,
+    "Assignment requests":group("Assignment requests").filter(r=>r.state==="Pending").length
+  };
+  const outstanding=group("Invoice").filter(r=>r.state==="Due");
+  const received=sum(group("Payment"));
+  const spent=sum(group("Expense"));
+  const pending=rows.filter(r=>r.due && ["Open","Scheduled","Due"].includes(r.state)).sort((a,b)=>a.due.localeCompare(b.due));
+  const overview=page==="Overview";
+  const inventory=["Assigned properties","Manage assignments"].includes(page);
+  const records=inventory?group("Property").filter(r=>page==="Manage assignments"||(user.role==="Agent"?r.assignee===user.id:!!r.assignee)):group(page);
+  const show=overview?pending:records.filter(row=>[row.title,row.state,t(row.state),row.contact,row.source,row.priority,row.location,row.city,row.type].some(value=>value?.toLowerCase().includes(query.toLowerCase())));
+  const assigned=outsiders.includes(user.role);
+  return <LanguageContext.Provider value={language}><div className="hs-desk" lang={language}>
+    <SideMenu {...{navigation,go,counts}} section={section && {...section,active:page}}/>
+    <div className="hs-body">
+    <div className="co-heading hs-header">
+      <div><span className="co-eyebrow">{t(user.role==="Admin"?"Company Super Admin":user.role)} · {user.name}</span><h1>{company.name}</h1></div>
+      <div className="co-actions">
+        <label className="hs-language"><Languages size={18} aria-hidden="true"/>
+          <select aria-label="Language / भाषा" value={language} onChange={switchLanguage}>
+            <option value="en" lang="en">English</option>
+            <option value="hi" lang="hi">हिन्दी</option>
+            <option value="mr" lang="mr">मराठी</option>
+          </select>
+        </label>
+        <select aria-label={t("Branch")} value={scope} onChange={e=>{
+          const value=e.target.value;
+          setAllCities(value==="all");
+          if(value!=="all")select(value);
+          go(value==="all"&&page!=="Owners"?"Property":page);
+        }}>
+          {items.includes("Property")&&<option value="all">{t("All branches")}</option>}
+          {branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
+        <Alerts count={rows.filter(r=>r.branch===branch && activeNotice(r)).length} {...{go,page}}/><Chatbot inline/><button disabled={busy} onClick={load}>{t("Refresh")}</button>
+        <Account {...{user,office,language,switchLanguage,hideDemo,setHideDemo}} logout={async()=>{try{await request("logout");navigate("/company/login",{replace:true});}catch(err){setError(err.message);}}}/>
+      </div>
+    </div>
+    <div className="co-heading">
+      <h2>{t(section?.title || titles[page] || page)}</h2>
+      {(branchPeople.some(p=>p.demo)||data.rows.some(r=>r.demo)) && <label className="hs-demo"><input type="checkbox" checked={!hideDemo} onChange={()=>setHideDemo(!hideDemo)}/> {t("Show demo records")}</label>}
+    </div>
+    <PageTabs {...{section,page,go,counts}}/>
+    {!company.current && <p role="alert">{t("Trial or subscription expired. This workspace is read-only.")}</p>}
+    {error && <p role="alert">{error}</p>}
+    <Notice result={result?.message?result:null}/>
+    {["Accounts","Invoice","Expense","Payment"].includes(page) && rows.some(r=>r.demo && ["Invoice","Expense","Payment"].includes(r.kind)) &&
+      <aside className="co-notice">{t("Totals include sample transactions. Turn off “Show demo records” to view real amounts only.")}</aside>}
+    <SectionStats {...{page,rows,events,metrics}}/>
+    {overview && <>
+      {metrics(assigned?[["Linked units",group("Unit").length],["Visits",group("Visit").length],["Amount due",rupees(sum(outstanding))],["Requests",group("Request").length]]:
+        user.role==="Accountant"?[["Outstanding",rupees(sum(outstanding))],["Collected",rupees(received)],["Expenses",rupees(spent)]]:
+        [["Open leads",rows.filter(openLead).length],["Active tasks",group("Task").filter(r=>r.state==="Open").length],["Visits",group("Visit").length],["Available units",group("Unit").filter(r=>r.state==="Available").length]])}
+      <Showcase properties={group("Property")} go={go}/>
+      <h2>{t("Upcoming and overdue")}</h2>
+    </>}
+    {!allProperties&&!allOwners&&office.enabled===false&&<aside className="co-notice">This branch is inactive. Manage access under Branches.</aside>}
+    <fieldset key={page+scope} className="co-enter" disabled={!company.current||busy||(!allProperties&&!allOwners&&office.enabled===false&&!["Branches","People"].includes(page))}>
+      <Operations {...{page,rows,branch,user,save,company}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>
+      {page==="Property map"&&<PropertyMap properties={group("Property")}/>}
+      {page==="Sales pipeline"&&<Pipeline {...{rows,save,user,people}}/>}
+      {["Calendar","Notifications","Follow-ups","WhatsApp","Email marketing"].includes(page)&&<Agenda {...{page,rows,company,people}}/>}
+      {["Analytics","Reports"].includes(page)&&<Insights {...{data,branch,hideDemo,metrics}}/>}
+      {allProperties&&allowed(user,"Add property")&&<small>{t("Choose a city to add or import properties.")}</small>}
+      {!overview && !allProperties && <Entry key={page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
+      {page==="Property" && (user.role!=="Agent"||allowed(user,"Export data")) && <PropertyTransfer canExport={allowed(user,"Export data")} key={scope} rows={group("Property")} branch={scope} editable={!allProperties&&!user.readOnly&&user.role!=="Agent"} save={save}/>}
+      {page==="Branches"&&<>
+        <BranchForm {...{people,user,save}}/>
+        <Offices {...{branches,data,user,people,save,mail,hideDemo,select,go}}/>
+      </>}
+      {!allOwners&&(page==="People"||clientRole)&&<Invite {...{office,people,user,save,clientRole,mail}}/>}
+      {(page==="People"||clientRole) && <Directory key={scope+page} people={(allOwners?people:branchPeople).filter(p=>(!hideDemo||!p.demo)&&(clientRole?p.role===clientRole:!outsiders.includes(p.role)))}>{p=><article key={p.id} className="co-card">
+        <Profile person={p}/>{clientRole==="Owner"&&<OwnerDetails person={p} branches={branches} rows={allOwners?data.rows:rows}/>}{!clientRole&&<Review {...{user,save,mail}} person={p}/>}{!clientRole&&user.role==="Admin"&&<Membership person={p} {...{branches,save}}/>}{!clientRole&&user.role==="Admin"&&<Employee person={p} people={branchPeople} save={save} user={user}/>}
+        <div className="co-actions">{user.role==="Admin"&&(!p.onboarding||p.onboarding==="Approved")&&!p.demo && p.branch && p.id!==user.id && (p.role!=="Admin" || people[0].id===user.id) && <select aria-label={"Access for "+p.name} value={p.suspended?"suspended":!p.enabled?"disabled":p.readOnly?"readonly":"enabled"}
+          onChange={e=>save({action:"access",id:p.id,access:e.target.value})}>
+          <option value="enabled">{t("Standard access")}</option>{p.role!=="Admin" && <option value="readonly">{t("Read only")}</option>}<option value="suspended">Suspend</option><option value="disabled">{t("Disable account")}</option>
+        </select>}
+        {user.role==="Admin" && p.needsPassword && p.enabled && !p.demo && p.id!==user.id && (p.role!=="Admin" || people[0].id===user.id) &&
+          <button onClick={()=>save({action:"sendSetup",id:p.id})}>Send password setup link</button>}
+        {clientRole && user.role==="Admin"&&p.id!==user.id && p.enabled && <button onClick={()=>save({action:"resend",id:p.id,delivery:mail?"email":"manual"})}>{t(mail?"Email invitation":"Reissue link")}</button>}</div>
+      </article>}</Directory>}
+      {page==="Lead" && metrics([["Hot leads",rows.filter(r=>openLead(r)&&r.priority==="Hot").length],["Won value",rupees(sum(group("Lead").filter(r=>r.state==="Won")))],["Potential value",rupees(sum(rows.filter(openLead))) ]])}
+      {page==="Accounts" && <>
+        {metrics([["Receivables",rupees(sum(outstanding))],["Payments",rupees(received)],["Expenses",rupees(spent)],["Net cash",rupees(received-spent)]])}
+        <Ledger rows={rows}/>
+      </>}
+      {page==="Floor view"&&group("Project").map(project=>{
+        const units=group("Unit").filter(r=>r.project===project.id);
+        return <article key={project.id} className="co-card"><h3>{project.title} · {units.length} flats</h3>
+          {[...new Set(units.map(r=>r.floor))].sort((a,b)=>Number(b)-Number(a)).map(floor=><div className="co-actions" key={floor}>
+            <strong>Floor {floor}</strong>{units.filter(r=>r.floor===floor).map(r=><span key={r.id} className="hs-unit" data-state={r.state}>{r.title} · {r.state} · {rupees(r.cents)}</span>)}
+          </div>)}</article>;
+      })}
+      {page==="Transactions"&&<Ledger rows={rows}/>}
+      {page==="Assignment history"&&<article className="co-card"><h3>Property assignments</h3>
+        {group("Property").flatMap(r=>(r.assignments||[]).map(a=><p key={r.id+a.time}>{new Date(a.time).toLocaleString()} · {r.title} · {a.by} → {a.to}</p>))}
+        {!group("Property").some(r=>r.assignments?.length)&&<p>No assignment history in this branch.</p>}</article>}
+      {page==="Assignment requests"&&<div className="co-grid">{records.map(r=><article key={r.id} className="co-card">
+        <h3>{r.title}</h3><p>{byId(people,r.assignee)?.name} · {r.state}</p>
+        {r.state==="Pending"&&user.role!=="Agent"&&!user.readOnly&&<div className="co-actions">{["Approved","Rejected"].map(state=><button key={state} onClick={()=>save({action:"reviewProperty",id:r.id,state})}>{state==="Approved"?"Approve":"Reject"}</button>)}</div>}
+      </article>)}{!records.length&&<p>No assignment requests.</p>}</div>}
+      {page==="Activity" && <Timeline events={events}/>}
+      {(page==="Property" || page==="Assigned properties") ? <PropertyBrowser key={scope} {...{records,rows,people}}>
+        {(row,flats) => <fieldset key={row.id} disabled={allProperties && byId(branches,row.branch)?.enabled===false}>
+          <Record {...{row,people,rows,user,save,busy}}>{flats}</Record>
+        </fieldset>}
+      </PropertyBrowser> : (overview || inventory || stages[page]) && <>
+        {!overview && <input type="search" placeholder={t("Search")+" · "+t(titles[page]||page)} value={query} onChange={e=>search(e.target.value)}/>}
+        <div className="co-grid">{show.map(row=><fieldset key={row.id+row.state} disabled={allProperties&&byId(branches,row.branch)?.enabled===false}><Record {...{row,people,rows,user,save,busy}}/></fieldset>)}</div>
+        {!show.length && <p>{t(overview?"No outstanding items.":"No matching records in this branch.")}</p>}
+      </>}
+    </fieldset>
+
+    <small>{t("Company sign-in ID")} · {company.id}</small>
+    </div>
+  </div></LanguageContext.Provider>;
+}

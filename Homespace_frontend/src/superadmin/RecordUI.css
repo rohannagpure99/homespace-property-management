@@ -1,0 +1,81 @@
+.sa-records {
+  background: white;
+  padding: clamp(14px, 2vw, 28px);
+  border: 1px solid #dae5f4;
+  border-radius: 18px;
+  color: #142e50;
+  min-width: 0;
+}
+.sa-records header, .sa-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.sa-records p { color: #556b87; font-size: 14px; margin: 6px 0 12px; }
+.sa-source { background: #eff6ff; padding: 10px 16px; border-radius: 12px; font-size: 14px; }
+.sa-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr));
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.sa-tools label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; min-width: 0; }
+.sa-tools :is(input,select), .sa-records .btn:not(.btn-link) {
+  height: 42px; min-width: 0; font-size: 14px; border-radius: 9px;
+}
+.sa-tools :is(input,select) { width: 100%; padding-left: 12px; border: 1px solid #cddbed; color: #213b60; background-color: white; }
+.sa-records .superadmin-properties-table { min-width: 840px; table-layout: auto; font-size: 14px; }
+.sa-records .superadmin-properties-table :is(th,td) { padding: 14px 12px; vertical-align: middle; font-size: 14px; }
+.sa-records .btn-link { font-size: inherit; text-decoration: none; }
+.sa-person { display: flex; align-items: center; gap: 9px; font-weight: 600; min-width: 120px; }
+.sa-person b { display: grid; place-items: center; flex: 0 0 32px; height: 32px; background: #e6efff; color: #2352a3; border-radius: 50%; font-size: 12px; }
+.sa-status { display: inline-block; white-space: nowrap; text-transform: capitalize; font-size: 12px; padding: 5px 10px; border-radius: 20px; color: #2455ad; background: #eaf2ff; font-weight: 600; }
+.sa-status:is([data-state="ACTIVE"],[data-state="COMPLETED"],[data-state="CONFIRMED"]) { color: #00694c; background: #dcf8ed; }
+.sa-status[data-state="PENDING"] { color: #8b5005; background: #fff2d8; }
+.sa-status:is([data-state="CLOSED"],[data-state="CANCELLED"],[data-state="INACTIVE"]) { color: #47566e; background: #edf0f6; }
+
+/* Shared financial pages and directory summaries */
+.superadmin-layout :is(.home-payments,.home-transactions,.home-commissions,.home-listing-plans) {
+  padding: 0; min-width: 0;
+}
+.superadmin-layout :is(.home-payments-header,.home-transactions-header,.home-commissions-header,.home-listing-header) {
+  background: linear-gradient(115deg,white,#edf5ff);
+  padding: 22px; border-radius: 16px; border: 1px solid #dbe5f4;
+  flex-wrap: wrap; gap: 16px;
+}
+.superadmin-layout :is(.home-payments-header,.home-transactions-header,.home-commissions-header,.home-listing-header,.sa-records header) :is(h1,h2) {
+  font-size: 24px; color: #142e50; font-weight: 700; margin: 0 0 6px;
+}
+.superadmin-layout :is(.sa-metrics,.home-payments-stats,.home-commissions-stats,.home-transactions-stats,.home-listing-stats) {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(175px,100%),1fr)); gap: 14px; margin: 18px 0 24px;
+}
+.superadmin-layout :is(.sa-metrics,.home-payments-stats,.home-commissions-stats,.home-transactions-stats,.home-listing-stats) > div {
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+  padding: 18px; gap: 10px; background: #f4f8ff; color: #476080; font-size: 14px;
+  border: 1px solid #dce6f6; border-top: 3px solid #4782eb; border-radius: 13px;
+}
+.superadmin-layout :is(.sa-metrics,.home-payments-stats,.home-commissions-stats,.home-transactions-stats,.home-listing-stats) > div:nth-child(2) { border-top-color: #15a485; }
+.superadmin-layout :is(.sa-metrics,.home-payments-stats,.home-commissions-stats,.home-transactions-stats,.home-listing-stats) > div:nth-child(3) { border-top-color: #eda63a; }
+.superadmin-layout :is(.sa-metrics,.home-payments-stats,.home-commissions-stats,.home-transactions-stats,.home-listing-stats) strong {
+  font-size: clamp(19px,1.6vw,26px); color: #152f52; overflow-wrap: anywhere; max-width: 100%;
+}
+.superadmin-layout :is(.home-payments,.home-transactions,.home-commissions,.home-listing-plans) {
+  & :is([class$="-toolbar"],[class$="-controls"],[class$="-filters"],[class$="-header-actions"]) {
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center; max-width: 100%;
+  }
+  & :is(button[class$="-primary"],button[class$="-outline"],button[class$="-danger"],select,input[type="search"]) {
+    min-height: 42px; border-radius: 9px; font-size: 14px; max-width: 100%;
+  }
+  & :is([class$="-controls"],[class$="-filters"]) :is(input,select) { min-width: 0; height: 42px; flex: 1 1 150px; }
+  & [class$="-panel"] { border-radius: 16px; border: 1px solid #dae5f4; background: white; }
+  & [class$="-table-wrap"] { overflow-x: auto; }
+  & thead th { background: #eff5fc; color: #435e80; font-size: 13px; }
+  & tbody tr:hover { background: #f6faff; }
+  & .home-listing-card { display: flex; flex-direction: column; border-radius: 16px; }
+  & .home-listing-card-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+  & .home-listing-card-actions button { flex: 1 1 auto; }
+}

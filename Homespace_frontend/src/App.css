@@ -1,0 +1,44 @@
+/* =========================================================
+   HomeSpace - Main application styles
+   Desktop, tablet and mobile layouts
+   ========================================================= */
+
+:root {
+  --hs-navy: #17263f;
+  --hs-navy-light: #2b3d5b;
+  --hs-blue: #447cf5;
+  --hs-blue-dark: #3267dc;
+  --hs-text: #202b3c;
+  --hs-muted: #64748b;
+  --hs-border: #e2e8f0;
+  --hs-background: #f5f7fb;
+  --hs-white: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--hs-background);
+  color: var(--hs-text);
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+}
