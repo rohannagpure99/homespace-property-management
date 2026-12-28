@@ -38,7 +38,7 @@ function Flats({property, units}) {
   </>;
 }
 
-export default function PropertyBrowser({records, rows, people, children}) {
+export default function PropertyBrowser({headerState=false, records, rows, people, children}) {
   const t = useText();
   const [filters, setFilters] = useState({});
   const [list, setList] = useState(false);
@@ -88,11 +88,11 @@ export default function PropertyBrowser({records, rows, people, children}) {
     </label>;
   }
   return <div className="pb-browser">
-    <div className="pb-filters">
+    <div className={headerState?"pb-filters pb-location-header":"pb-filters"}>
       <label className="pb-search">{t("Search")}<input type="search" placeholder={t("Property name, city or ID")}
         value={filters.search || ""} onChange={e => update("search",e.target.value)}/></label>
       {dropdown(fields[6])}
-      {fields.slice(0,6).map(dropdown)}
+      {fields.slice(0,6).filter(([key])=>!headerState||key!=="region").map(dropdown)}
     </div>
     <div className="pb-bar">
       <b aria-live="polite">{matches.length} / {items.length} {t("Properties")}

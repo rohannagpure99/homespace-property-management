@@ -167,6 +167,7 @@ export function applyAction(data,actor,input,uid) {
   if(kind==="Property") {
     row.location=field(input.location,"address");
     row.city=field(input.city,"city");
+    if(input.region?.trim())row.region=field(input.region,"state",100);
     row.type=field(input.type,"property type");
     row.cents=positiveMoney(input.amount);
     if(input.status) {
