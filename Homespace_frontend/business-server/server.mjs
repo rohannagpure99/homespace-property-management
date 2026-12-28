@@ -11,7 +11,7 @@ const authenticator=(email,secret)=>new TOTP({issuer:"HomeSpace Business",label:
 
 async function identity(path,auth) {
   check(auth?.startsWith("Bearer "),"Sign in to HomeSpace.",401);
-  const response=await fetch("http://127.0.0.1:8080/api/"+path,{headers:{Authorization:auth},redirect:"error",signal:AbortSignal.timeout(12000)});
+  const response=await fetch((process.env.COMPANY_IDENTITY_ORIGIN || "http://127.0.0.1:8080")+"/api/"+path,{headers:{Authorization:auth},redirect:"error",signal:AbortSignal.timeout(12000)});
   check(response.ok,"Could not verify your HomeSpace session. Check the backend or sign in again.",response.status);
   return response.json();
 }
@@ -26,15 +26,19 @@ async function read(req) {
   return Buffer.concat(chunks);
 }
 
-export function workspace(store) {
+export function workspace(store,publicOrigin) {
   return async function handle(req,res) {
     const send=value=>res.end(JSON.stringify(value));
     res.setHeader("Content-Type","application/json");
     res.setHeader("Cache-Control","no-store");
     try {
-      check(["127.0.0.1","::1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress));
-      check(["localhost:5173","127.0.0.1:5173"].includes(req.headers.host));
-      check(!req.headers.origin || req.headers.origin==="http://"+req.headers.host);
+      if(publicOrigin){
+        check(req.headers.origin===publicOrigin || (req.method==="GET" && !req.headers.origin));
+      }else{
+        check(["127.0.0.1","::1","::ffff:127.0.0.1"].includes(req.socket.remoteAddress));
+        check(["localhost:5173","127.0.0.1:5173"].includes(req.headers.host));
+        check(!req.headers.origin || req.headers.origin==="http://"+req.headers.host);
+      }
       const auth=req.headers.authorization;
       const profile=await identity("settings/profile",auth);
       const {role,email}=profile;

@@ -11,6 +11,8 @@ WORKDIR /site
 ENV NODE_ENV=production COMPANY_STORAGE=/data BIND_ADDRESS=0.0.0.0 PORT=4178
 COPY --from=build /site/dist ./dist
 COPY --from=build /site/business-server ./business-server
+COPY --from=build /site/src/superadmin/businessDemo.js ./src/superadmin/businessDemo.js
+COPY --from=build /site/package.json ./package.json
 RUN mkdir /data && chown node:node /data
 USER node
 VOLUME ["/data"]

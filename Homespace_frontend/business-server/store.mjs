@@ -1,4 +1,4 @@
-import { DatabaseSync } from "node:sqlite";
+import {database} from "./database.mjs";
 import { stages } from "../src/superadmin/businessDemo.js";
 
 export function check(ok, message="Access denied.", status=403) {
@@ -6,7 +6,7 @@ export function check(ok, message="Access denied.", status=403) {
 }
 
 export function createStore(path) {
-  const db = new DatabaseSync(path);
+  const db = database(path,"hs_business");
   db.exec(`
     PRAGMA foreign_keys=ON;
     PRAGMA busy_timeout=4000;

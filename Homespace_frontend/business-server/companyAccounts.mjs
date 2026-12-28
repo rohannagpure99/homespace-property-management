@@ -107,7 +107,7 @@ export function accounts(store) {
     }else{
       db.prepare(`INSERT INTO staff_credentials(company,member,email,reset,expires) VALUES(?,?,?,?,?)
         ON CONFLICT(company,member) DO UPDATE SET email=excluded.email,reset=excluded.reset,
-        expires=excluded.expires,password=CASE WHEN email=excluded.email THEN password ELSE NULL END`)
+        expires=excluded.expires,password=CASE WHEN staff_credentials.email=excluded.email THEN staff_credentials.password ELSE NULL END`)
         .run(record.id,record.member,record.email,digest(token),expires);
     }
     await deliver(record.email,"Set or reset your HomeSpace password",

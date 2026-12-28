@@ -1,6 +1,6 @@
 import {allowed,belongs} from "./companyPolicy.mjs";
 import {extension} from "./companyExtensions.mjs";
-import {DatabaseSync} from "node:sqlite";
+import {database} from "./database.mjs";
 import {randomUUID,randomBytes,createHash} from "node:crypto";
 import {applyAction,canRead,emailOf,field,outsiders,plans,roles,validate} from "./companyRules.mjs";
 
@@ -9,7 +9,7 @@ const key=()=>randomBytes(32).toString("base64url");
 const day=86400000;
 
 export function companies(path) {
-  const db=new DatabaseSync(path);
+  const db=database(path,"hs_company");
   db.exec(`
     PRAGMA busy_timeout=5000;
     PRAGMA foreign_keys=ON;

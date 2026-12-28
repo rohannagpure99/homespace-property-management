@@ -20,6 +20,7 @@ const mail=env.BUSINESS_SMTP_USER && env.BUSINESS_SMTP_PASSWORD ?
 const stripe=env.COMPANY_STRIPE_KEY?.startsWith("sk_test_") && env.COMPANY_WEBHOOK_SECRET ? new Stripe(env.COMPANY_STRIPE_KEY) : null;
 
 async function platformUser(req,production) {
+  validate(!production || env.COMPANY_IDENTITY_ORIGIN,"Platform sign-in is not configured.",503);
   const auth=req.headers.authorization;
   validate(auth?.startsWith("Bearer "),"Sign in as a platform administrator.",401);
   const url=new URL("/api/settings/profile",env.COMPANY_IDENTITY_ORIGIN || "http://127.0.0.1:8080");
@@ -84,6 +85,16 @@ async function webhook(req,raw,store) {
 }
 
 export function companyApi(store,{production=false,identity=platformUser,deliver=mail?deliverMail:null}={}) {
+  if(production && !deliver && env.RESEND_API_KEY && env.HOMESPACE_MAIL_FROM){
+    deliver=async(to,subject,text)=>{
+      const message=companyMessage(env.HOMESPACE_MAIL_FROM,to,subject,text);
+      const result=await fetch("https://api.resend.com/emails",{
+        method:"POST",headers:{Authorization:"Bearer "+env.RESEND_API_KEY,"Content-Type":"application/json"},
+        body:JSON.stringify(message),signal:AbortSignal.timeout(15000)
+      });
+      validate(result.ok,"Email delivery failed.",503);
+    };
+  }
   const account=accounts(store);
   const otp=verification(deliver || deliverMail);
   const counters=new Map();
@@ -144,7 +155,7 @@ export function companyApi(store,{production=false,identity=platformUser,deliver
         await account.reset(body.token,body.password);
         return send({message:"Password saved. Sign in with your new password."});
       }
-      if(route==="/otp") return send(await otp.issue(body));
+      if(route==="/otp") {validate(!production || deliver,"Email delivery is not configured.",503);return send(await otp.issue(body));}
       if(route==="/register") {
         const cin=String(body.cin||"").trim().toUpperCase();
         const pan=String(body.pan||"").trim().toUpperCase();
