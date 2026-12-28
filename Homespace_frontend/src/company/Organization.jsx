@@ -127,12 +127,15 @@ export function Offices({jobs,branches,data,user,people,save,mail,hideDemo,selec
   const [query,search]=useState("");
   const [status,filter]=useState("");
   const [list,setList]=useState(false);
+  const inOffice=(p,id)=>belongs(p,id)||(!p.branch&&id===data.branches[0]?.id);
+  const employees=people.filter(p=>!outsiders.includes(p.role)&&(!hideDemo||!p.demo));
   const shown=branches.filter(b=>(!status||(b.enabled===false?"Inactive":"Active")===status)&&
     [b.name,b.city,b.locality,b.code,b.state].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const visibleIds=new Set(shown.map(b=>b.id));
   return <>
-    <Totals values={{Branches:branches.length,Active:branches.filter(b=>b.enabled!==false).length,
-      Employees:people.filter(p=>!outsiders.includes(p.role)&&(!hideDemo||!p.demo)).length,
-      Properties:data.rows.filter(r=>r.kind==="Property"&&(!hideDemo||!r.demo)).length}}/>
+    <Totals values={{Branches:shown.length,Active:shown.filter(b=>b.enabled!==false).length,
+      Employees:employees.filter(p=>shown.some(b=>inOffice(p,b.id))).length,
+      Properties:data.rows.filter(r=>visibleIds.has(r.branch)&&r.kind==="Property"&&(!hideDemo||!r.demo)).length}}/>
     <div className="co-actions org-tools">
       <BranchForm {...{people,user,save}}/>
       <input type="search" aria-label="Find branch" placeholder="Search branch, city, state or code" value={query} onChange={e=>search(e.target.value)}/>
@@ -141,7 +144,7 @@ export function Offices({jobs,branches,data,user,people,save,mail,hideDemo,selec
     </div>
     {!shown.length&&<p>No branches match your filters.</p>}
     <div className={"co-grid hs-offices"+(list?" org-list":"")}>{shown.map(b=>{
-    const staff=people.filter(p=>!outsiders.includes(p.role)&&(belongs(p,b.id)||(!p.branch&&b.id===branches[0].id))&&(!hideDemo||!p.demo));
+    const staff=employees.filter(p=>inOffice(p,b.id));
     const manager=staff.find(p=>p.id===b.manager&&p.enabled);
     const rows=data.rows.filter(r=>r.branch===b.id&&(!hideDemo||!r.demo));
     return <article key={b.id} className="co-card">

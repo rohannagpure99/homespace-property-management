@@ -9,7 +9,7 @@ import {Ledger,SectionStats,Timeline} from "./OperationsPanels";
 import PropertyTransfer from "./PropertyTransfer";
 import {useEffect,useState} from "react";
 import {Link,useNavigate} from "react-router-dom";
-import {Account,Review,FormButton,BranchForm,Offices,Invite,Membership} from "./Organization";
+import {Account,Review,FormButton,Offices,Invite,Membership} from "./Organization";
 import {allowed,menusFor,belongs} from "../../business-server/companyPolicy.mjs";
 import {Employee,Operations,Pipeline} from "./BusinessPanels";
 import {Insights,Agenda} from "./Insights";
@@ -145,6 +145,8 @@ export default function Workspace() {
   const [hideDemo,setHideDemo]=useState(false);
   const [requested,setPage]=useState(()=>location.hash.slice(1).replaceAll("%20"," ")||"Overview");
   const [selected,select]=useState("");
+  const [directoryState,setDirectoryState]=useState("");
+  const [directoryBranch,setDirectoryBranch]=useState("all");
   const [selectedState,setSelectedState]=useState("");
   const [allCities,setAllCities]=useState(false);
   const [query,search]=useState("");
@@ -193,6 +195,8 @@ export default function Workspace() {
   const clientRole=({Customers:"Customer",Owners:"Owner",Tenants:"Tenant"})[page];
   // Only derive locations from the branches and records visible to this user.
   const propertyPage=page==="Property";
+  const branchPage=page==="Branches";
+  const showState=propertyPage||branchPage;
   const locationKey=value=>String(value||"").trim().toLowerCase();
   const states=new Map();
   const branchStates=new Map(branches.map(b=>[b.id,new Set()]));
@@ -202,14 +206,19 @@ export default function Workspace() {
     if(!states.has(key))states.set(key,value.trim());
     branchStates.get(id).add(key);
   }
-  const listings=propertyPage?data.rows.filter(r=>r.kind==="Property"&&(!hideDemo||!r.demo)):[];
-  if(propertyPage){
+  const listings=showState?data.rows.filter(r=>r.kind==="Property"&&(!hideDemo||!r.demo)):[];
+  if(showState){
     for(const b of branches)addState(b.id,b.state);
-    for(const r of listings)addState(r.branch,r.region||r.legacy?.state);
+    // An office can manage listings outside its own state.
+    for(const r of listings){
+      if(propertyPage||!byId(branches,r.branch)?.state?.trim())addState(r.branch,r.region||r.legacy?.state);
+    }
   }
-  const region=states.has(selectedState)?selectedState:"";
+  const stateFilter=branchPage?directoryState:selectedState;
+  const region=states.has(stateFilter)?stateFilter:"";
   const choices=region?branches.filter(b=>branchStates.get(b.id).has(region)):branches;
-  const branch=byId(choices,selected)?.id || choices[0].id;
+  const directoryScope=byId(choices,directoryBranch)?.id||"all";
+  const branch=byId(branchPage?branches:choices,selected)?.id || choices[0].id;
   function matchesState(r){
     if(!region||r.kind!=="Property")return true;
     const value=r.region||r.legacy?.state||byId(branches,r.branch)?.state;
@@ -219,7 +228,7 @@ export default function Workspace() {
   const office=byId(branches,branch);
   const allProperties=page==="Property"&&allCities;
   const allOwners=page==="Owners"&&allCities;
-  const scope=allProperties||allOwners?"all":branch;
+  const scope=branchPage?directoryScope:allProperties||allOwners?"all":branch;
   const rows=data.rows.filter(r=>(allProperties||r.branch===branch) && matchesState(r) && (!hideDemo || !r.demo));
   const branchPeople=people.filter(p=>belongs(p,branch) || (!p.branch && p.role==="Admin" && branch===branches[0].id));
   const events=activity.filter(item=>{
@@ -254,7 +263,12 @@ export default function Workspace() {
             <option value="mr" lang="mr">मराठी</option>
           </select>
         </label>
-        {propertyPage&&<select className="hs-region" aria-label={t("State")} value={region} onChange={e=>{
+        {showState&&<select className="hs-region" aria-label={t("State")} value={region} onChange={e=>{
+          if(branchPage){
+            setDirectoryState(e.target.value);
+            setDirectoryBranch("all");
+            return;
+          }
           setSelectedState(e.target.value);
           setAllCities(true);
           search("");
@@ -264,11 +278,16 @@ export default function Workspace() {
         </select>}
         <select aria-label={t("Branch")} value={scope} onChange={e=>{
           const value=e.target.value;
+          if(branchPage){
+            setDirectoryBranch(value);
+            if(value!=="all")select(value);
+            return;
+          }
           setAllCities(value==="all");
           if(value!=="all")select(value);
           go(value==="all"&&page!=="Owners"?"Property":page);
         }}>
-          {items.includes("Property")&&<option value="all">{t("All branches")}</option>}
+          {(branchPage||items.includes("Property"))&&<option value="all">{t("All branches")}</option>}
           {choices.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
         <Alerts count={rows.filter(r=>r.branch===branch && activeNotice(r)).length} {...{go,page}}/><Chatbot inline/><button disabled={busy} onClick={load}>{t("Refresh")}</button>
         <Account {...{user,office,language,switchLanguage,hideDemo,setHideDemo}} logout={async()=>{try{await request("logout");navigate("/company/login",{replace:true});}catch(err){setError(err.message);}}}/>
@@ -292,7 +311,7 @@ export default function Workspace() {
       <Showcase properties={group("Property")} go={go}/>
       <h2>{t("Upcoming and overdue")}</h2>
     </>}
-    {!allProperties&&!allOwners&&office.enabled===false&&<aside className="co-notice">This branch is inactive. Manage access under Branches.</aside>}
+    {!branchPage&&!allProperties&&!allOwners&&office.enabled===false&&<aside className="co-notice">This branch is inactive. Manage access under Branches.</aside>}
     <fieldset key={page+scope+region} className="co-enter" data-module={page} disabled={!company.current||busy||(!allProperties&&!allOwners&&office.enabled===false&&!["Branches","People"].includes(page))}>
       <Operations {...{page,rows,branch,user,save,company,office}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>
       {page==="Property map"&&<PropertyMap properties={group("Property")}/>}
@@ -303,7 +322,9 @@ export default function Workspace() {
       {!overview && !allProperties && <Entry regionName={states.get(region)||office.state||""} key={page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
       {page==="Property" && (user.role!=="Agent"||allowed(user,"Export data")) && <PropertyTransfer canExport={allowed(user,"Export data")} key={scope} rows={group("Property")} branch={scope} editable={!allProperties&&!user.readOnly&&user.role!=="Agent"} save={save}/>}
       {page==="Branches"&&<>
-        <Offices jobs={company.jobs} {...{branches,data,user,people,save,mail,hideDemo,select,go}}/>
+        <Offices jobs={company.jobs} branches={scope==="all"?choices:choices.filter(b=>b.id===scope)}
+          select={id=>{select(id);setSelectedState("");setAllCities(false);}}
+          {...{data,user,people,save,mail,hideDemo,go}}/>
       </>}
       {page==="People"&&<StaffSummary {...{user,rows,save}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}><Invite jobs={company.jobs} {...{office,people,user,save,mail}}/></StaffSummary>}
       {!allOwners&&clientRole&&<Invite jobs={company.jobs} {...{office,people,user,save,clientRole,mail}}/>}
