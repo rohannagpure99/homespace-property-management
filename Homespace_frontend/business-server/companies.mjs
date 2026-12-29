@@ -1,4 +1,4 @@
-import {allowed,belongs,leaveDays,leaveDefaults} from "./companyPolicy.mjs";
+import {waitingForManager,allowed,belongs,leaveDays,leaveDefaults} from "./companyPolicy.mjs";
 import {extension} from "./companyExtensions.mjs";
 import {database} from "./database.mjs";
 import {randomUUID,randomBytes,createHash} from "node:crypto";
@@ -169,6 +169,13 @@ export function companies(path) {
     const branches=data.branches.filter(b=>admin || (belongs(user,b.id)&&b.enabled!==false));
     validate(branches.length,"No active branches. Contact your administrator.");
     const rows=data.rows.filter(row=>branches.some(b=>b.id===row.branch)&&canRead(user,row));
+    for(const row of rows)if(row.kind==="Unit"&&row.hold&&!admin&&user.role!=="Manager"&&row.hold.by!==user.id){
+      if(user.role==="Agent")row.hold={pending:true};
+      else delete row.hold;
+    }
+    if(user.role==="HR"){
+      for(const row of rows)if(row.kind==="Leave")row.waitingForManager=waitingForManager(data.people,row);
+    }
     const people=data.people.filter(p=>admin || p.id===user.id ||
       (!outsiders.includes(user.role) && branches.some(b=>belongs(p,b.id)) &&
         ((user.role==="HR"&&!outsiders.includes(p.role)) || user.role==="Manager" || (user.role==="Accountant" && outsiders.includes(p.role)) ||
@@ -210,7 +217,7 @@ export function companies(path) {
       validate(input.version===org.version,"Someone updated this workspace. Refresh first.",409);
       const target=data.rows.find(r=>r.id===input.id);
       if(!["branch","membership","access","settings","permissions","profile"].includes(input.action)){
-        const key=["create","invite","operation","importProperties"].includes(input.action)?input.branch||user.branch:target?.branch||data.people.find(p=>p.id===input.id)?.branch||input.branch||user.branch;
+        const key=["create","bulkUnits","invite","operation","importProperties"].includes(input.action)?input.branch||user.branch:target?.branch||data.people.find(p=>p.id===input.id)?.branch||input.branch||user.branch;
         if(key)validate(data.branches.some(b=>b.id===key&&b.enabled!==false),"Choose an active branch.",403);
       }
       let result={ok:true};

@@ -1,4 +1,4 @@
-import {leaveDefaults,leaveDays,workModes,belongs,allowed,controls,operations,menusFor} from "./companyPolicy.mjs";
+import {waitingForManager,leaveDefaults,leaveDays,workModes,belongs,allowed,controls,operations,menusFor} from "./companyPolicy.mjs";
 import {validate,field,today,canRead,outsiders} from "./companyRules.mjs";
 
 const optional=(s,max=150)=>s?.trim()?field(s,"value",max):"";
@@ -178,7 +178,7 @@ export function extension(data,user,input,uid,newStaff=null){
       const supervisor=employee?.profile?.manager;
       if(user.role==="Manager")validate(row.state==="Pending"&&(!supervisor||supervisor===user.id));
       const hr=data.people.some(p=>p.role==="HR"&&p.enabled&&p.id!==row.assignee&&belongs(p,branch)&&allowed(p,"Review leave"));
-      const supervisorActive=supervisor&&data.people.some(p=>p.id===supervisor&&p.role==="Manager"&&p.enabled&&belongs(p,branch)&&allowed(p,"Review leave"));
+      const supervisorActive=waitingForManager(data.people,row);
       validate(user.role!=="HR"||!supervisorActive||row.state==="HR review"||input.state==="Rejected","Waiting for the reporting manager.",409);
       const next=user.role==="Manager"&&hr&&input.state==="Approved"?"HR review":input.state;
       if(next==="Approved"){
@@ -202,7 +202,7 @@ export function extension(data,user,input,uid,newStaff=null){
     const p=data.people.find(p=>p.id===input[key]&&belongs(p,branch)&&roles.includes(p.role)&&p.enabled);
     validate(p,"Select an active branch member.",400);record[key]=p.id;
   }
-  if(["Bookings","Agreements","Maintenance"].includes(kind)){
+  if(["Bookings","Agreements","Maintenance"].includes(kind)||(kind==="Documents"&&input.property)){
     const property=data.rows.find(r=>r.id===input.property&&r.kind==="Property"&&r.branch===branch);
     validate(property,"Select a property.",400);
     record.property=property.id;record.demo=!!property.demo;
@@ -231,7 +231,17 @@ export function extension(data,user,input,uid,newStaff=null){
     validate(record.start<=record.due,"Check leave dates.",400);
     validate(!data.rows.some(r=>r.kind==="Leave"&&r.assignee===user.id&&r.state!=="Rejected"&&r.start<=record.due&&r.due>=record.start),"Dates overlap an existing request.",409);
   }
-  if(kind==="Documents")record.url=url(input.url);
+  if(kind==="Documents"){
+    record.url=url(input.url);
+    if(input.unit){
+      const unit=data.rows.find(u=>u.kind==="Unit"&&u.id===input.unit&&u.branch===branch);
+      validate(unit,"Choose a flat in this branch.",400);
+      const property=unit.property||data.rows.find(p=>p.id===unit.project)?.property;
+      validate(!record.property||property===record.property,"Flat and property do not match.",400);
+      record.unit=unit.id;
+      record.demo=!!unit.demo;
+    }
+  }
   if(["Commissions","Agreements","Bookings"].includes(kind))record.cents=Math.round(number(input.amount,0.01)*100);
   data.rows.unshift(record);log("Created "+kind,record.id);return true;
 }

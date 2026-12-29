@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
 import {companies} from "./companies.mjs";
+import {accounts} from "./companyAccounts.mjs";
 import {companyApi} from "./companyApi.mjs";
 import {today} from "./companyRules.mjs";
 
@@ -454,4 +455,68 @@ test("missed punch needs another reviewer and can only be approved once",t=>{
   save(admin,review);
   assert.throws(()=>save(admin,review));
   assert.equal(store.view(agent).rows[0].checkIn,"2024-01-08T03:30:00.000Z");
+});
+
+test("HR sees pending manager approval until the assigned supervisor reviews leave",t=>{
+  const {store,admin,save,invite}=setup(t);
+  const hr=invite("HR"),manager=invite("Manager"),agent=invite("Agent");
+  const employee=store.view(agent).user;
+  save(admin,{action:"profile",id:employee.id,employeeId:"A001",manager:store.view(manager).user.id,target:0,commission:0});
+  save(agent,{action:"operation",kind:"Leave",title:"Personal",start:"2030-04-01",due:"2030-04-02"});
+  const request=store.view(hr).rows.find(row=>row.kind==="Leave");
+  const decision={action:"transition",id:request.id,state:"Approved"};
+  assert.equal(request.waitingForManager,true);
+  assert.throws(()=>save(hr,decision),/reporting manager/);
+  save(manager,decision);
+  assert.equal(store.view(hr).rows.find(r=>r.id===request.id).waitingForManager,false);
+  save(hr,decision);
+  assert.equal(store.view(agent).rows.find(r=>r.id===request.id).state,"Approved");
+});
+
+test("Building inventory batches roll back on conflicts and bookings require review",t=>{
+  const {store,admin,save,invite}=setup(t);
+  const agent=invite("Agent"),manager=invite("Manager"),customer=invite("Customer");
+  save(admin,{action:"create",kind:"Project",title:"North",location:"Pune"});
+  const project=store.view(admin).rows[0].id;
+  const batch={action:"bulkUnits",project,towers:1,floors:10,each:4,start:101,amount:12000,purpose:"RENT"};
+  assert.throws(()=>save(agent,batch));
+  save(manager,batch);
+  const units=()=>store.view(admin).rows.filter(r=>r.kind==="Unit");
+  assert.equal(units().length,40);
+  assert.throws(()=>save(admin,{...batch,start:100}),/already exists/);
+  assert.equal(units().length,40);
+  const id=units()[0].id,client=store.view(customer).user.id;
+  assert.throws(()=>save(agent,{action:"unitPrice",id,amount:100}));
+  save(admin,{action:"unitPrice",id,amount:13000});
+  assert.equal(units()[0].cents,1300000);
+  save(agent,{action:"requestUnit",id,client});
+  const approve={action:"stage",state:"Reserved",id,client};
+  assert.throws(()=>save(agent,approve));
+  save(manager,approve);
+  assert.equal(units()[0].state,"Reserved");
+  assert.equal(units()[0].hold,undefined);
+});
+
+test("Company roles can sign in again after logout but cannot reuse a revoked session",async t=>{
+  const {store,invite}=setup(t);
+  const auth=accounts(store);
+  for(const role of ["HR","Manager","Agent"])invite(role);
+  for(const role of ["Admin","HR","Manager","Agent"]){
+    const email=role==="Admin"?application.email:role.toLowerCase()+"@example.invalid";
+    const password="Example-only-42-"+role;
+    let token;
+    await auth.forgot(email,"http://localhost:5173",async(to,subject,text)=>{
+      assert.equal(to,email);
+      token=text.split("#")[1];
+    });
+    await auth.reset(token,password);
+    const first=await auth.login(email,password,"",true);
+    assert.equal(store.view(first).user.role,role);
+    store.logout(first);
+    assert.throws(()=>store.view(first),{status:401});
+    const second=await auth.login(email,password);
+    assert.notEqual(first,second);
+    assert.equal(store.view(second).user.role,role);
+    store.logout(second);
+  }
 });

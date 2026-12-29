@@ -1,5 +1,6 @@
 import {useRef, useState} from "react";
-import {LayoutGrid, List, RotateCcw} from "lucide-react";
+import {FormDialog} from "./Organization";
+import {MapPin,Building2,ArrowRight,LayoutGrid, List, RotateCcw} from "lucide-react";
 import {rupees} from "./api";
 import {useText} from "./language";
 import "./propertyBrowser.css";
@@ -106,7 +107,34 @@ export default function PropertyBrowser({headerState=false, records, rows, peopl
       <button aria-label={t("Grid")} aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={18}/></button>
     </div>
     {!matches.length && <p>{t("No matching properties")}</p>}
-    <div className={list ? "pb-list" : "co-grid"}>{matches.map(({row,flats}) =>
-      children(row,flats && <Flats property={row} units={flats}/>))}</div>
+    <div className={list ? "pb-list" : "pb-grid"}>{matches.map(({row,flats}) =>
+      children(row,flats && <Flats property={row} units={flats}/>,flats?.length))}</div>
   </div>;
+}
+
+export function ListingCard({row,assignee,units,link,children}){
+  const t=useText();
+  const [open,setOpen]=useState(false);
+  const [error,report]=useState("");
+  const address=(row.location||"").trim();
+  const city=row.city?.trim();
+  const location=[address,city&&!address.toLowerCase().includes(city.toLowerCase())?city:""].filter(Boolean).join(", ");
+  const photo=row.photo||row.photos?.[0];
+  const close=()=>setOpen(false);
+  return <article className="listing-card">
+    <div className="listing-cover">
+      {photo?<img loading="lazy" src={photo} alt="" referrerPolicy="no-referrer"/>:<Building2 size={36}/>}
+      <span className="co-badge" data-status={row.state}>{t(row.state)}</span>
+    </div>
+    <div className="listing-info">
+      <div className="listing-type">{[row.type,units!=null&&units+" "+t("Flats"),row.demo&&t("Demo record")].filter(Boolean).join(" · ")}</div>
+      <h3 title={row.title}>{row.title}</h3>
+      <div className="listing-address"><MapPin size={15}/><span title={location}>{location||"—"}</span></div>
+      <div className="listing-value"><strong>{rupees(row.cents)}</strong><span title={assignee}>{assignee}</span></div>
+    </div>
+    <div className="listing-buttons">{link}<button className="co-primary" onClick={()=>{report("");setOpen(true);}}>{t("View details")} <ArrowRight size={16}/></button></div>
+    {open&&<FormDialog title={row.title} close={close} error={error}>
+      {()=> <div className="hs-form-content listing-detail">{children(report,close)}</div>}
+    </FormDialog>}
+  </article>;
 }

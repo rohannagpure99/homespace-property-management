@@ -163,14 +163,15 @@ export function TimeDesk({page,rows,people,branch,user,save,company,office}){
           {r.correction&&<small>Correction · {time(r.correction.checkIn)} – {time(r.correction.checkOut)} · {r.correction.reason} · {r.correction.state}</small>}
           {r.checkIn&&<small>{time(r.checkIn)} – {time(r.checkOut)} · {hoursWorked(r)} {r.late&&" · Late"}{r.early&&" · Early departure"}{r.breakStart&&" · On break"}</small>}
         </div>
-        <span className="co-badge">{r.state}</span>
+        <span className="co-badge" data-status={r.state}>{r.state}</span>
         {r.correction?.state==="Pending"&&r.employee!==user.id&&allowed(user,"Record attendance")&&<FormButton label="Review correction" save={save} build={v=>({...v,action:"reviewCorrection",id:r.id})}>
           <Fields schema={[["state","Decision",choices(["Approved","Rejected"]),true]]}/>
         </FormButton>}
+        {leave&&user.role==="HR"&&r.waitingForManager&&<small>Reporting manager review pending</small>}
         {leave&&allowed(user,"Review leave")&&r.assignee!==user.id&&["Pending","HR review"].includes(r.state)&&
           (user.role!=="Manager"||r.state==="Pending"&&[undefined,"",user.id].includes(people.find(p=>p.id===r.assignee)?.reportingManager))&&
           <FormButton label="Review" title={name(r)+" · "+r.title} save={save} build={v=>({...v,action:"transition",id:r.id})}>
-            <Fields schema={[["state","Decision",choices(["Approved","Rejected"]),true],["comment","Review comment"]]}/>
+            <Fields schema={[["state","Decision",choices(r.waitingForManager?["Rejected"]:["Approved","Rejected"]),true],["comment","Review comment"]]}/>
           </FormButton>}
       </div>)}
     </section>

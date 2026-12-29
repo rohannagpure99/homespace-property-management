@@ -610,3 +610,9 @@ body {
  .homespace-login .tour-control,.tour video {display:none}
  .homespace-login .auth-card {padding:25px 20px}
 }
+
+.homespace-login .team-links {border-top:1px solid #dae5f3;padding-top:12px}
+.homespace-login .team-links summary {font:600 14px system-ui;cursor:pointer;padding:8px;color:#175ab5}
+.homespace-login .team-links .company-links {border:0;padding-top:6px}
+.homespace-login .auth-card .login-password-heading {display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.homespace-login .auth-card .login-forgot {width:auto;margin:0;padding:4px 0}

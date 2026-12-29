@@ -1,0 +1,52 @@
+.assignment-board {container-type:inline-size;border:1px solid #dbe5f2;background:white;border-radius:16px;overflow:hidden;box-shadow:0 5px 20px #17395c06}
+.assignment-board>p {padding:24px;text-align:center}
+.assignment-bar,.assignment-row {display:grid;gap:16px;align-items:center;padding:16px 20px}
+.assignment-bar {grid-template-columns:minmax(0,1fr) minmax(165px,24%) auto}
+.assignment-row {grid-template-columns:minmax(0,1.5fr) 100px minmax(0,.8fr) minmax(270px,1.3fr);border-top:1px solid #e2eaf4;font-size:14px}
+.assignment-row:hover {background:#f8fbff}
+.assignment-head {background:#f2f6fb;color:#465f80;font-weight:650;font-size:13px;padding-block:12px}
+.assignment-row .co-badge {justify-self:start}
+.assignment-row small {display:block;font-size:13px;margin-top:3px}
+.assignment-title {display:grid;align-items:center;grid-template-columns:68px minmax(0,1fr);gap:12px}
+.assignment-title img,.assignment-title svg {width:68px;height:52px;border-radius:9px;object-fit:cover;background:#eef5ff}
+.assignment-title svg {padding:12px;color:#2060af}
+.hs-body .assignment-title button {background:none;border:0;text-align:left;padding:0;min-height:0;height:auto;justify-content:start;font-size:15px;color:#184c91;white-space:normal;font-weight:700;overflow-wrap:anywhere}
+.assignment-title button:hover {text-decoration:underline}
+.assignment-row>form {display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:8px}
+.hs-body :is(.assignment-bar,.assignment-row>form)>:is(button,input,select) {height:42px;min-width:0;width:100%;font-size:14px;padding-block:0}
+.hs-body .assignment-row>form button:disabled {background:#eef3fa;color:#586d88;opacity:1;border-color:#dce6f3}
+@container(max-width:840px){
+ .assignment-head {display:none}
+ article.assignment-row {grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:14px}
+ .assignment-row>form,.assignment-row>div:nth-child(3) {grid-column:1/-1}
+ .assignment-row>div:nth-child(3) {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+ .assignment-row>div:nth-child(3)::before {content:"Assigned to";color:#516886}
+}
+@container(max-width:520px){
+ .assignment-bar {grid-template-columns:1fr auto;gap:8px;padding:12px}
+ .assignment-bar input {grid-column:1/-1}
+ .assignment-title {grid-template-columns:48px minmax(0,1fr);gap:8px}
+ .assignment-title :is(img,svg) {width:48px;height:48px}
+}
+.co-shell .co-inner:has(.company-access) {min-height:100dvh;place-items:center;max-width:none;background:radial-gradient(ellipse at top,#dfecff,transparent 72%),#f4f7fc}
+.co-shell .company-access {width:min(100%,434px);padding:clamp(20px,4vw,34px);gap:22px;border-radius:20px;box-shadow:0 18px 60px #173b7012}
+.company-access .co-brand {font-size:19px;font-weight:750;justify-content:center}
+.company-access h1 {text-align:center;font-size:26px;margin-bottom:5px}
+.company-access .hs-login-row,.company-access .hs-login-row :is(label,button),.company-id,.access-links {font-size:13px}
+.company-access .company-id {margin:0;color:#445e80}
+.company-access .company-id summary {cursor:pointer;font-weight:500}
+.company-access .company-id label {margin-top:10px}
+.company-access .co-primary {width:100%;height:46px;font-weight:650}
+.company-access [role=status] {background:#eef5ff;border-radius:10px;padding:12px}
+.access-links {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:18px;border-top:1px solid #e2eaf6}
+.hs-desk .hs-body :is(button,select,input):focus-visible,.company-access :focus-visible {outline:3px solid #458aff;outline-offset:2px}
+.hs-body .co-fields label {min-width:0}
+.hs-body .co-fields :is(input:not([type=checkbox],[type=radio]),select,textarea) {width:100%;min-width:0}
+.hs-body .co-grid .co-card>.co-actions:has(>select+button):not(:has([name=client])) {grid-template-columns:minmax(0,1fr) minmax(84px,auto);align-items:center}
+.hs-body .co-grid .co-card>.co-actions:has(>select+button)>:is(select,button) {height:44px;min-width:0}
+@media(max-width:550px){.co-shell .company-access :is(input:not([type=checkbox]),select){font-size:16px}}
+
+.assignment-log {list-style:none;display:grid;padding:0;margin:0}
+.assignment-log li {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #e3ecf7}
+.assignment-log time {font-size:13px;color:#516786}
+@media(max-width:780px){.assignment-log li{grid-template-columns:1fr;gap:5px}}

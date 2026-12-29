@@ -8,7 +8,7 @@ import {Fields} from "./BusinessPanels";
 import {useText} from "./language";
 import "./organization.css";
 
-export function FormDialog({title,close,children,error,drawer=false}){
+export function FormDialog({title,close,children,error,drawer=false,trackChanges=true}){
   const ref=useRef(null);
   const [dirty,change]=useState(false);
   const t=useText();
@@ -21,7 +21,7 @@ export function FormDialog({title,close,children,error,drawer=false}){
     if(!dirty||window.confirm(t("Discard unsaved changes?")))close();
   }
   return <dialog ref={ref} aria-label={title} className={"hs-dialog"+(drawer?" drawer":"")}
-    onChange={()=>{change(true);}} onCancel={e=>{e.preventDefault();cancel();}}>
+    onChange={()=>{if(trackChanges)change(true);}} onCancel={e=>{e.preventDefault();cancel();}}>
     <header><h2>{title}</h2><button type="button" aria-label={t("Close")} onClick={cancel}><X size={18}/></button></header>
     {children(cancel)}
     {error&&<p role="alert">{error}</p>}
@@ -66,7 +66,7 @@ export function FormButton({label,title,save,build,children,primary,drawer,submi
 export function Invite({jobs,office,people,user,save,clientRole,mail}){
   const t=useText();
   if(!allowed(user,"Create employee")||office.enabled===false||(clientRole&&user.role!=="Admin"))return null;
-  const roles=user.role==="Manager"?["Agent"]:["Manager","Agent","Accountant",...(user.role==="Admin"?["HR"]:[]),...(user.id===people[0]?.id?["Admin"]:[])];
+  const roles=user.role==="Manager"?["Agent"]:["Manager","Agent","Accountant",...(user.role==="Admin"?["HR"]:[]),...(user.role==="Admin"&&user.id===people[0]?.id?["Admin"]:[])];
   const managers=people.filter(p=>belongs(p,office.id)&&p.enabled&&p.role==="Manager");
   return <FormButton label={clientRole?"Add "+clientRole:"Add Employee"} drawer primary icon={<UserPlus size={16}/>}
     steps={clientRole?null:["Contact details","Employment","Territory and sales"]}
@@ -92,12 +92,12 @@ export function Invite({jobs,office,people,user,save,clientRole,mail}){
   </FormButton>;
 }
 
-export function BranchForm({office,people,user,save}){
+export function BranchForm({defaultState,office,people,user,save}){
   if(user.role!=="Admin")return null;
   const managers=people.filter(p=>p.enabled&&p.role==="Manager"&&belongs(p,office?.id));
   return <FormButton drawer primary={!office} label={office?"Edit branch":"Add branch"} save={save} submit="Save branch"
     build={values=>({...values,enabled:values.status!=="inactive",action:"branch",id:office?.id})}>
-    <Fields defaults={{...office,status:office?.enabled===false?"inactive":"active"}} schema={[
+    <Fields defaults={{state:defaultState,...office,status:office?.enabled===false?"inactive":"active"}} schema={[
       ["name","Branch name","text",true],["city","City"],["state","State"],["locality","Locality"],["postcode","PIN code"],["address","Office address"],["phone","Phone","tel"],["email","Email","email"],
       ...(office?[["manager","Branch manager",managers]]:[]),
       ["status","Status",[{id:"active",name:"Active"},{id:"inactive",name:"Inactive"}],true]
@@ -111,7 +111,7 @@ export function BranchForm({office,people,user,save}){
 }
 
 export function Membership({person,branches,save}){
-  if(!person.branch||person.demo||person.role==="Admin")return null;
+  if(!person.branch||person.demo||!["Agent","Manager","Accountant"].includes(person.role))return null;
   const active=branches.filter(b=>b.enabled!==false);
   return <FormButton label="Branch access" title={"Branch access · "+person.name} save={save}
     build={({branch},form)=>({action:"membership",id:person.id,branch,additional:form.getAll("additional")})}>
@@ -122,7 +122,7 @@ export function Membership({person,branches,save}){
   </FormButton>;
 }
 
-export function Offices({jobs,branches,data,user,people,save,mail,hideDemo,select,go}){
+export function Offices({offices,defaultState,jobs,branches,data,user,people,save,mail,hideDemo,select,go}){
   const t=useText();
   const [query,search]=useState("");
   const [status,filter]=useState("");
@@ -130,14 +130,14 @@ export function Offices({jobs,branches,data,user,people,save,mail,hideDemo,selec
   const inOffice=(p,id)=>belongs(p,id)||(!p.branch&&id===data.branches[0]?.id);
   const employees=people.filter(p=>!outsiders.includes(p.role)&&(!hideDemo||!p.demo));
   const shown=branches.filter(b=>(!status||(b.enabled===false?"Inactive":"Active")===status)&&
-    [b.name,b.city,b.locality,b.code,b.state].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+    [b.name,b.city,b.locality,b.code,offices.get(b.id)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   const visibleIds=new Set(shown.map(b=>b.id));
   return <>
     <Totals values={{Branches:shown.length,Active:shown.filter(b=>b.enabled!==false).length,
       Employees:employees.filter(p=>shown.some(b=>inOffice(p,b.id))).length,
       Properties:data.rows.filter(r=>visibleIds.has(r.branch)&&r.kind==="Property"&&(!hideDemo||!r.demo)).length}}/>
     <div className="co-actions org-tools">
-      <BranchForm {...{people,user,save}}/>
+      <BranchForm {...{defaultState,people,user,save}}/>
       <input type="search" aria-label="Find branch" placeholder="Search branch, city, state or code" value={query} onChange={e=>search(e.target.value)}/>
       <select aria-label="Branch status" value={status} onChange={e=>filter(e.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
       <button aria-pressed={!list} onClick={()=>setList(false)}>{t("Grid")}</button><button aria-pressed={list} onClick={()=>setList(true)}>{t("List")}</button>
@@ -148,8 +148,8 @@ export function Offices({jobs,branches,data,user,people,save,mail,hideDemo,selec
     const manager=staff.find(p=>p.id===b.manager&&p.enabled);
     const rows=data.rows.filter(r=>r.branch===b.id&&(!hideDemo||!r.demo));
     return <article key={b.id} className="co-card">
-      <div className="co-heading"><h3>{b.name}</h3><span className="co-badge">{b.enabled===false?"Inactive":"Active"}</span></div>
-      <small>{[b.code||"BR-"+b.id.slice(0,6).toUpperCase(),b.address,b.city,b.state].filter(Boolean).join(" · ")}</small>
+      <div className="co-heading"><h3>{b.name}</h3><span className="co-badge" data-status={b.enabled===false?"Inactive":"Active"}>{b.enabled===false?"Inactive":"Active"}</span></div>
+      <small>{[b.code||"BR-"+b.id.slice(0,6).toUpperCase(),b.address,b.city,offices.get(b.id)||t("State not set")].filter(Boolean).join(" · ")}</small>
       <p>Manager · {manager?.name||"Unassigned"}</p>
       <div className="hs-counts">{["Employees","Property","Lead","Visit"].map(kind=><span key={kind}>
         <strong>{kind==="Employees"?staff.length:rows.filter(r=>r.kind===kind).length}</strong>{t(titles[kind]||kind)}</span>)}</div>
@@ -192,7 +192,7 @@ function JobFields({jobs=[]}){
 
 export function Review({user,person:p,save,mail}){
   if(!p.onboarding||!["Admin","HR"].includes(user.role))return null;
-  const canReview=user.role==="Admin"||["Manager","Agent","Accountant"].includes(p.role);
+  const canReview=!user.readOnly&&(user.role==="Admin"||["Manager","Agent","Accountant"].includes(p.role));
   function review(decision){
     if(window.confirm((decision==="approve"?"Approve access for ":"Reject registration for ")+p.name+"?"))
       save({action:"reviewStaff",decision,id:p.id,delivery:mail?"email":"manual"});
@@ -228,7 +228,7 @@ export function Account({user,office,language,switchLanguage,hideDemo,setHideDem
       <button onClick={()=>show("Settings")}>{t("Settings")}</button>
       <button onClick={logout}>{t("Logout")}</button>
     </div>}
-    {panel&&panel!=="menu"&&<FormDialog title={t(panel)} close={()=>show("")}>{()=> <div className="hs-form-content">
+    {panel&&panel!=="menu"&&<FormDialog trackChanges={false} title={t(panel)} close={()=>show("")}>{()=> <div className="hs-form-content">
       {panel==="Settings"?<>
         <label>{t("Language")}<select value={language} onChange={switchLanguage}><option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option></select></label>
         <label className="hs-demo"><input type="checkbox" checked={!hideDemo} onChange={()=>setHideDemo(!hideDemo)}/>{t("Show demo records")}</label>

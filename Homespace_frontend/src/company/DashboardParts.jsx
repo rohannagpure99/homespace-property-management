@@ -64,11 +64,11 @@ export function Showcase({properties,go}) {
   const t=useText();
   const photos=properties.filter(p=>p.photo);
   if(!photos.length)return null;
-  return <section>
+  return <section className="hs-highlights">
     <div className="co-heading"><h2>{t("Property highlights")}</h2><button onClick={()=>go("Property")}>{t("All properties")} ({properties.length}) →</button></div>
     <div className="hs-gallery">{photos.slice(0,4).map(p=>
       <article key={p.id}>
-        <img src={p.photo} alt={p.title}/>
+        <img key={p.photo} src={p.photo} alt={p.title} onError={e=>{e.currentTarget.hidden=true;}}/>
         <span>{t(p.state)} {p.demo?"· "+t("Demo"):""}</span>
         <div><strong>{p.title}</strong><br/>{p.location} · {rupees(p.cents)}</div>
       </article>)}</div>

@@ -40,7 +40,7 @@ export default function Login() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email:email.trim(), password }),
       });
 
       const data = await response.json();
@@ -119,7 +119,7 @@ export default function Login() {
           <>
             <h2>Welcome back</h2>
 
-            <p>Sign in to your HomeSpace account.</p>
+            <p>Use your personal or work email.</p>
 
             {/* Login form */}
             <form onSubmit={handleLogin}>
@@ -190,7 +190,7 @@ export default function Login() {
             {/* Password reset form */}
             <h2>Reset company password</h2>
 
-            <p>Enter your company administrator email. Staff should contact their administrator.</p>
+            <p>Enter your work email to receive a company password reset link.</p>
 
             <form onSubmit={handleResetPassword}>
               <label htmlFor="resetEmail">Email Address</label>
@@ -229,7 +229,7 @@ export default function Login() {
         )}
 
         {/* Small registration link */}
-        <p className="auth-signup">
+        {!showReset&&<><p className="auth-signup">
           Don't have an account?{" "}
           <button
             type="button"
@@ -240,10 +240,10 @@ export default function Login() {
         </p>
 
 
-        <nav className="company-links" aria-label="Company accounts">
+        <details className="team-links"><summary>Company access</summary><nav className="company-links" aria-label="Company accounts">
           <a href="/company/login">Company sign in</a>
           <a href="/company/register">Register company</a>
-        </nav>
+        </nav></details></>}
       </div>
     </main>
   );

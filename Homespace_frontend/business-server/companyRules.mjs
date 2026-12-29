@@ -48,13 +48,28 @@ export function canRead(user,row) {
   if(user.role==="Accountant") return row.kind==="Agreements" || (row.kind==="Reminders"&&row.assignee===user.id);
   return user.role==="Manager" || row.assignee===user.id || ["Unit","Project","Property"].includes(row.kind);
 }
+export function generateUnits(input){
+  const [towers,floors,each,start]=["towers","floors","each","start"].map(k=>Number(input[k]));
+  validate([towers,floors,each,start].every(n=>Number.isSafeInteger(n)&&n>0)&&towers<=26&&each<=99&&start<=9999&&towers*floors*each<=250,"Use up to 26 towers, 99 units per floor and 250 units per batch.",400);
+  return Array.from({length:towers*floors*each},(_,i)=>{
+    const tower=String.fromCharCode(65+Math.floor(i/(floors*each)));
+    const floor=Math.floor(i/each)%floors+1;
+    return {tower,floor:String(floor),title:tower+"-"+(start+(floor-1)*100+i%each)};
+  });
+}
 export function canCreate(user,kind){
+  if(kind==="Project")return allowed(user,"Create building");
   if(financial.includes(kind))return ["Invoice","Expense"].includes(kind)&&allowed(user,"Manage payments");
   if(kind==="Property")return allowed(user,"Add property");
   return abilities[user.role]?.includes(kind);
 }
+export function canAssign(user,row) {
+  if(user.readOnly || !["Admin","Manager"].includes(user.role) || !canRead(user,row))return false;
+  if(["Project","Property"].includes(row.kind))return allowed(user,"Assign property");
+  return ["Lead","Task","Visit","Request"].includes(row.kind)&&canChange(user,row);
+}
 export function canChange(user,row) {
-  return canRead(user,row) && canCreate(user,row.kind) && !(row.kind==="Property"&&user.role==="Agent") &&
+  return canRead(user,row) && (row.kind==="Project"?["Admin","Manager"].includes(user.role):canCreate(user,row.kind)) && !(row.kind==="Property"&&user.role==="Agent") &&
     !outsiders.includes(user.role) && (user.role==="Admin" || !user.readOnly);
 }
 export const openLead=row=>row.kind==="Lead" && !["Lost","Won"].includes(row.state);
@@ -104,6 +119,31 @@ export function applyAction(data,actor,input,uid) {
     log("Changed access to "+input.access,target.id);
     return;
   }
+  if(input.action==="bulkUnits"){
+    validate(canCreate(actor,"Unit")&&!actor.readOnly);
+    for(const unit of generateUnits(input))applyAction(data,actor,{...input,...unit,action:"create",kind:"Unit"},uid);
+    return;
+  }
+  if(["unitPrice","requestUnit","declineUnit"].includes(input.action)){
+    validate(active?.kind==="Unit"&&canRead(actor,active)&&!actor.readOnly);
+    if(input.action==="unitPrice"){
+      validate(allowed(actor,"Change unit price")&&active.state==="Available");
+      const price=positiveMoney(input.amount);
+      log("Price ₹"+active.cents/100+" → ₹"+price/100,active.id);
+      active.cents=price;
+    }else if(input.action==="requestUnit"){
+      validate(["Admin","Manager","Agent"].includes(actor.role)&&active.state==="Available"&&!active.hold,"Unit unavailable or pending review.",409);
+      const customer=person(input.client);
+      validate(customer?.role==="Customer"&&customer.branch===active.branch,"Choose a branch customer.",400);
+      active.hold={client:customer.id,by:actor.id};
+      log("Booking requested",active.id);
+    }else{
+      validate(active.hold&&allowed(actor,"Approve bookings"));
+      delete active.hold;
+      log("Booking declined",active.id);
+    }
+    return;
+  }
   if(input.action==="stage") {
     validate(active && canChange(actor,active));
     const {kind}=active;
@@ -114,8 +154,11 @@ export function applyAction(data,actor,input,uid) {
       rows.unshift({...active,kind:"Payment",id:uid(),title:"Receipt · "+active.title,invoice:active.id,created:today(),state:"Paid",due:today()});
     }
     if(kind==="Unit") {
-      const allowed={Available:["Reserved","Rented"],Reserved:["Available","Sold"],Rented:["Available"],Sold:[]};
-      validate(allowed[active.state].includes(next),"That unit is no longer available for this action.",409);
+      validate(allowed(actor,"Approve bookings"));
+      if(active.hold)validate(next==="Reserved"&&input.client===active.hold.client,"Review the pending booking first.",409);
+      delete active.hold;
+      const transitions={Available:["Reserved","Rented"],Reserved:["Available","Sold"],Rented:["Available"],Sold:[]};
+      validate(transitions[active.state].includes(next),"That unit is no longer available for this action.",409);
       if(next==="Available") active.client="";
       if(next==="Reserved" || next==="Rented") {
         const client=person(input.client);
@@ -140,16 +183,17 @@ export function applyAction(data,actor,input,uid) {
     log("Requested "+active.title,active.id);return;
   }
   if(input.action==="reviewProperty"){
+    validate(allowed(actor,"Assign property"));
     validate(active?.kind==="Assignment requests"&&active.state==="Pending"&&canRead(actor,active)&&!actor.readOnly&&["Admin","Manager"].includes(actor.role));
     validate(["Approved","Rejected"].includes(input.state));
     if(input.state==="Approved")applyAction(data,actor,{action:"assign",id:active.property,assignee:active.assignee},uid);
     active.state=input.state;log(input.state+" request for "+active.title,active.property);return;
   }
   if(input.action==="assign") {
-    validate(active && canChange(actor,active) && ["Admin","Manager"].includes(actor.role) && ["Lead","Task","Visit","Request","Property"].includes(active.kind));
+    validate(active && canAssign(actor,active));
     const worker=person(input.assignee);
     validate(worker && belongs(worker,active.branch) && ["Agent","Manager"].includes(worker.role),"Choose branch staff.",400);
-    if(active.kind==="Property"){
+    if(["Project","Property"].includes(active.kind)){
       (active.assignments??=[]).unshift({time:new Date().toISOString(),by:actor.name,to:worker.name});
       for(const r of rows.filter(r=>r.kind==="Assignment requests"&&r.property===active.id&&r.state==="Pending"))r.state=r.assignee===worker.id?"Approved":"Declined";
     }
@@ -215,19 +259,43 @@ export function applyAction(data,actor,input,uid) {
     validate(!rows.some(r=>r.kind==="Visit" && r.state==="Scheduled" && r.due===row.due && r.time===row.time &&
       (r.client===row.client || (row.assignee && r.assignee===row.assignee))),"A viewing is already scheduled at that time.",409);
   }
-  if(kind==="Project") row.location=field(input.location,"project location");
+  if(kind==="Invoice"&&input.unit){
+    const unit=rows.find(r=>r.kind==="Unit"&&r.id===input.unit&&r.branch===branch);
+    validate(unit,"Select a unit in this branch.",400);
+    row.unit=unit.id;
+    row.demo=!!unit.demo;
+  }
+  if(kind==="Project"){
+    row.location=field(input.location,"project location");
+    if(input.property){
+      const property=rows.find(r=>r.kind==="Property"&&r.id===input.property&&r.branch===branch);
+      validate(property&&!rows.some(r=>r.kind==="Project"&&r.property===property.id),"Choose an unlinked property in this branch.",400);
+      row.property=property.id;
+      row.demo=!!property.demo;
+    }
+  }
   if(kind==="Unit") {
     const project=rows.find(r=>r.id===input.project && r.kind==="Project" && r.branch===branch);
     validate(project,"Choose a project in the selected branch.",400);
     row.project=project.id;
+    row.demo=!!project.demo;
+    if(input.purpose){
+      validate(["SALE","RENT"].includes(input.purpose),"Choose sale or rent.",400);
+      row.purpose=input.purpose;
+    }
+    if(input.bhk)row.bhk=field(input.bhk,"configuration",30);
+    if(input.area){
+      validate(Number(input.area)>0&&Number(input.area)<=1000000,"Check carpet area.",400);
+      row.area=Number(input.area);
+    }
     row.tower=field(input.tower,"tower");row.floor=field(input.floor,"floor");
     if(input.owner) {
       const owner=person(input.owner);
       validate(owner?.role==="Owner" && owner.branch===branch);
       row.owner=owner.id;
     }
-    const key=r=>[r.tower,r.floor,r.title].join("|").toLowerCase();
-    validate(!rows.some(r=>r.project===row.project && key(r)===key(row)),"Unit already exists.",409);
+    const key=r=>JSON.stringify([r.tower,r.title]).toLowerCase();
+    validate(!rows.some(r=>r.kind==="Unit" && r.project===row.project && key(r)===key(row)),"Unit already exists.",409);
   }
   rows.unshift(row);
   log("Created "+kind,row.id);

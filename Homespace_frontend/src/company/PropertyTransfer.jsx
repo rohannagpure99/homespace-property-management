@@ -33,10 +33,18 @@ export default function PropertyTransfer({rows,branch,save,editable,canExport}) 
       if(parsed.errors.length || parsed.meta.fields.length!==columns.length || !columns.every(c=>parsed.meta.fields.includes(c)))
         throw Error("Use the column headings in the sample CSV.");
       if(!parsed.data.length || parsed.data.length>250)throw Error("Choose 1 to 250 properties.");
+      parsed.data.forEach((item,i)=>{
+        if(!item.title?.trim()||!item.type?.trim()||!item.location?.trim()||!item.city?.trim()||
+           !/^\d{1,10}(\.\d{1,2})?$/.test(item.amount)||Number(item.amount)<=0||
+           (item.status&&!["Available","Sold","Rented"].includes(item.status)))
+          throw Error("Check row "+(i+2)+" for missing fields, price or status.");
+      });
       setItems(parsed.data);
     } catch(err){setError(err.message);}
   }
-  return <section className="co-card">
+  if(!editable&&!canExport)return null;
+  return <details className="co-card inventory-transfer">
+    <summary>{editable?"Import / export CSV":"Export CSV"} · {rows.length} {t("Properties")}</summary>
     <div className="co-actions">
       <button disabled={!canExport||!rows.length} onClick={async()=>{
         try{
@@ -56,5 +64,5 @@ export default function PropertyTransfer({rows,branch,save,editable,canExport}) 
       <div className="co-actions"><button onClick={()=>setItems([])}>{t("Cancel")}</button>
       <button className="co-primary" onClick={async()=>{if(await save({action:"importProperties",branch,items}))setItems([]);}}>{t("Confirm import")}</button></div>
     </>}
-  </section>;
+  </details>;
 }

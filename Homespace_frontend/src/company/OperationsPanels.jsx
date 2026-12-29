@@ -6,6 +6,13 @@ const total=rows=>rows.reduce((sum,row)=>sum+row.cents,0);
 
 export function SectionStats({page,rows,events,metrics}) {
   const list=rows.filter(row=>row.kind===page);
+  if(page==="Manage assignments"||page==="Property map"){
+    const properties=rows.filter(r=>r.kind==="Property");
+    const assigned=properties.filter(r=>r.assignee).length;
+    return metrics(page==="Property map"?[["Properties",properties.length],["With coordinates",properties.filter(r=>r.lat!=null&&r.lon!=null).length],["Cities",new Set(properties.map(r=>r.city).filter(Boolean)).size]]:
+      [["Properties",properties.length],["Assigned",assigned],["Unassigned",properties.length-assigned],["Pending requests",rows.filter(r=>r.kind==="Assignment requests"&&r.state==="Pending").length]]);
+  }
+  if(page==="Documents")return metrics([["Documents",list.length],["Pending",list.filter(r=>r.state==="Pending").length],["Verified",list.filter(r=>r.state==="Verified").length]]);
   if(page==="Activity")return metrics([["Events",events.length],["Contributors",new Set(events.map(e=>e.actor)).size],["Today",events.filter(e=>today(Date.parse(e.time))===today()).length]]);
   if(!stages[page] || page==="Lead")return null;
   if(["Expense","Payment"].includes(page))return metrics([[titles[page],list.length],["Total",rupees(total(list))],["This month",rupees(total(list.filter(r=>r.due?.slice(0,7)===today().slice(0,7))))]]);

@@ -4,7 +4,7 @@ export function belongs(person,id){
 export const controls={
   HR:["Create employee","Review leave","Record attendance"],
   Accountant:["Export data"],
-  Manager:["Review leave","Record attendance","Approve bookings","Create employee","Delete property","Financial reports","Manage payments","Export data"],
+  Manager:["Create building","Change unit price","Review leave","Record attendance","Approve bookings","Create employee","Delete property","Financial reports","Manage payments","Export data"],
   Agent:["Add property","Export data"]
 };
 const defaults={
@@ -68,4 +68,11 @@ export function hoursWorked(r, now=Date.now()){
   const end=Date.parse(r.checkOut||r.breakStart)||now;
   const mins=Math.max(0,Math.floor((end-Date.parse(r.checkIn)-(r.breakMs||0))/60000));
   return Math.floor(mins/60)+"h "+mins%60+"m";
+}
+
+export function waitingForManager(people,request){
+  if(request.kind!=="Leave"||request.state!=="Pending")return false;
+  const supervisor=people.find(p=>p.id===request.assignee)?.profile?.manager;
+  return !!supervisor&&people.some(p=>p.id===supervisor&&p.role==="Manager"&&p.enabled&&
+    belongs(p,request.branch)&&allowed(p,"Review leave"));
 }

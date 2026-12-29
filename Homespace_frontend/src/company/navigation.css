@@ -7,7 +7,7 @@
 .hs-desk .hs-rail nav button:hover {background:#244570;color:white}
 .hs-desk .hs-rail nav button[aria-current=page] {background:#255ec2;color:white}
 .hs-desk .hs-rail nav .hs-section-toggle {display:flex;justify-content:space-between;min-height:36px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#acc9e9;margin-top:6px;opacity:1}
-.hs-section-toggle[aria-expanded=false] svg {transform:rotate(-90deg)}
+.hs-section-toggle[aria-expanded=false] svg:last-child {transform:rotate(-90deg)}
 .hs-rail nav button b,.hs-alerts span {background:#d9f5ff;color:#12518a;padding:2px 6px;border-radius:20px;font-size:11px}
 .hs-header .co-actions .hs-alerts {position:relative;display:flex;align-items:center;justify-content:center;min-width:42px}
 .hs-alerts span {position:absolute;right:-5px;top:-7px;background:#c32d44;color:white;border:1px solid white}
@@ -18,3 +18,83 @@
   .hs-desk .hs-rail nav.expanded {grid-template-columns:minmax(0,1fr);overflow:auto;max-height:62dvh}
   .hs-rail nav .hs-nav-search {margin-top:8px}
 }
+
+/* Keep group labels, page icons and count badges on separate alignment tracks. */
+.hs-desk .hs-rail nav .hs-section-toggle{
+  display:grid;grid-template-columns:20px minmax(0,1fr) 16px;width:100%;
+  align-items:center;gap:10px;padding:11px 10px;min-height:44px;margin:0;
+  font-size:14px;letter-spacing:0;text-transform:none;color:#dbe9fa;border-radius:10px
+}
+.hs-rail .hs-section-toggle svg:first-child{color:#99b9df}
+.hs-desk .hs-rail [data-current=true] .hs-section-toggle{color:#fff;background:#1c395d}
+.hs-rail [data-current=true] .hs-section-toggle svg:first-child{color:#76e2d8}
+.hs-desk .hs-rail nav .hs-menu-group>button:not(.hs-section-toggle){
+  margin:3px 0 3px 12px;width:calc(100% - 12px);padding:10px;
+  grid-template-columns:18px minmax(0,1fr) auto;font-size:13px;font-weight:500;min-height:40px
+}
+.hs-desk .hs-rail nav button span{overflow-wrap:anywhere}
+.hs-desk .hs-rail nav button:focus-visible{outline:2px solid #83e6da;outline-offset:-2px}
+.hs-desk .hs-rail nav{gap:5px;scroll-padding-top:60px}
+.hs-desk .hs-rail .hs-nav-search{margin-bottom:8px;box-shadow:0 -12px #102644,0 6px #102644}
+.hs-desk .hs-body{grid-template-columns:minmax(0,1fr);gap:18px;padding:clamp(16px,2.3vw,36px)}
+.hs-desk .hs-header{padding:clamp(20px,2.4vw,36px);border-radius:18px;gap:18px;align-items:center}
+.hs-desk .hs-header>div:first-child{min-width:0;overflow-wrap:anywhere}
+.hs-desk .hs-header h1{font-size:clamp(24px,2.2vw,34px);line-height:1.2;margin:6px 0 0}
+.hs-desk .hs-header>.co-actions{gap:10px}
+.hs-desk .hs-header>.co-actions>:is(button,select,.hs-language){height:44px;min-height:44px}
+.hs-desk .hs-header .hs-alerts{width:44px;padding:0}
+.hs-desk .hs-header .hs-alerts span{font-size:10px;line-height:15px;right:-7px;top:-8px}
+.hs-desk .hs-page-title{min-height:40px;gap:10px}
+.hs-desk .hs-page-title h2{margin:0;font-size:clamp(21px,1.7vw,26px)}
+.hs-desk .hs-page-tabs{margin-bottom:0;padding-bottom:10px}
+.hs-desk .co-metrics article{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:20px;border-radius:15px;min-width:0;overflow-wrap:anywhere}
+.hs-desk .co-metrics article strong{font-size:clamp(21px,1.8vw,28px);line-height:1.2;margin:0}
+.hs-desk .hs-gallery article{border-radius:16px}
+.hs-desk .hs-gallery article strong{line-height:1.25;overflow-wrap:anywhere}
+.hs-desk .hs-body fieldset{min-width:0}
+.hs-desk .hs-body .co-fields{align-items:end}
+.hs-desk .hs-body .co-fields label{min-width:0}
+.hs-desk .hs-body .co-actions>select{min-width:0;text-overflow:ellipsis}
+@media(min-width:851px){
+  .hs-desk{grid-template-columns:250px minmax(0,1fr)}
+  .hs-desk .hs-rail{width:250px}
+  .hs-desk .hs-rail nav{padding:14px 12px 26px}
+}
+@media(max-width:850px){
+  .hs-desk .hs-rail{height:auto;align-self:start;padding:10px 14px}
+  .hs-desk .hs-rail .hs-logo{margin:0;font-size:19px}
+  .hs-desk .hs-rail nav.expanded{padding:6px 2px 12px}
+  .hs-desk .hs-rail nav .hs-menu-group>button:not(.hs-section-toggle){min-height:44px}
+}
+@media(max-width:700px){
+  .hs-desk .hs-body{gap:14px;padding:14px}
+  .hs-desk .hs-header{padding:16px;gap:14px}
+  .hs-desk .co-metrics article{padding:14px;gap:10px}
+  .hs-desk .hs-body .co-card{padding:16px}
+  .hs-desk .hs-header>.co-actions{gap:8px}
+  .hs-desk .hs-header .hs-language select{min-width:0}
+}
+
+.hs-desk .hs-gallery img[hidden]{display:none}
+.hs-desk .hs-gallery article:has(img[hidden]){background:linear-gradient(135deg,#325982,#112c4a)}
+@media(max-width:540px){
+  .hs-desk .hs-highlights .co-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .hs-desk .hs-highlights h2{font-size:18px;line-height:1.25}
+  .hs-desk .hs-highlights .co-heading button{padding:8px;font-size:13px;max-width:42vw}
+}
+
+/* Consistent status cues across CRM, inventory, staffing and finance. */
+.hs-desk .co-badge:is([data-status="Approved"],[data-status="Active"],[data-status="Present"],[data-status="Paid"],[data-status="Available"],[data-status="Completed"],[data-status="Won"],[data-status="Done"]){background:#daf5eb;color:#075a45}
+.hs-desk .co-badge:is([data-status="Pending"],[data-status="Due"],[data-status="HR review"],[data-status="Scheduled"],[data-status="Reserved"]){background:#fff0cf;color:#804300}
+.hs-desk .co-badge:is([data-status="Inactive"],[data-status="Rejected"],[data-status="Lost"],[data-status="Absent"],[data-status="Cancelled"]){background:#ffe5e6;color:#962337}
+.hs-desk .co-grid>fieldset>.co-card{height:100%}
+.hs-desk .co-grid .co-actions:has(>select+button){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.hs-desk .co-grid .co-actions:has(>select+button) select{width:100%}
+.hs-desk .co-grid .co-actions>button:disabled{opacity:1;background:#f1f4f8;color:#576982;cursor:not-allowed}
+.hs-desk .co-card .co-heading h3{min-width:0;overflow-wrap:anywhere}
+.hs-desk .co-card .co-heading .co-badge{white-space:nowrap}
+.hs-desk .co-card button:focus-visible,.hs-desk select:focus-visible{outline:3px solid #3980d3;outline-offset:2px}
+
+.hs-desk .hs-body .co-actions[role=alert]{background:#fff1ef;color:#892530;border:1px solid #fac3bc;border-radius:12px;padding:12px;justify-content:space-between}
+.hs-desk .co-card .co-actions:has(select[name=client]){display:grid;grid-template-columns:minmax(0,1fr)}
+.hs-desk .hs-header button[aria-busy=true]{cursor:progress;opacity:.85}

@@ -6,6 +6,7 @@ import {request} from "./api";
 import Platform from "./Platform";
 import Workspace from "./Workspace";
 import "./company.css";
+import "./workspacePolish.css";
 
 const fields=[
   ["name","Company name"],["administrator","Administrator name"],["email","Administrator email","email"],
@@ -96,6 +97,7 @@ function CompanyPassword({reset}) {
   async function submit(e) {
     e.preventDefault();
     const body=Object.fromEntries(new FormData(e.currentTarget));
+    if(!e.currentTarget.querySelector(".company-id[open]"))delete body.company;
     if(reset && body.password!==body.confirm)return setMessage("Passwords do not match.");
     delete body.confirm;
     body.remember=body.remember==="on";
@@ -114,16 +116,15 @@ function CompanyPassword({reset}) {
     setMessage("");
     if(location.search)navigate("/company/login",{replace:true});
   }
-  return <section className="co-card co-narrow">
+  return <section className="co-card company-access">
+    <Link to="/" className="co-brand"><Building2/>HomeSpace</Link>
     <form className="co-stack" onSubmit={submit}>
       <h1>{reset?"Choose a password":forgot?"Set or reset password":"Company sign in"}</h1>
       {!reset && <>
-        <p>{forgot?"Enter your registered work email. We’ll send a one-time link valid for 15 minutes.":"Administrators and employees can sign in with their work email and password."}</p>
-        <label>Work email<input name="email" autoComplete="username" type="email" required/></label>
+        {forgot&&<p>Enter your work email for a password link valid for 15 minutes.</p>}
+        <label>Work email<input placeholder="name@company.com" name="email" autoComplete="username" type="email" required/></label>
 
-        <details><summary>Using this email at multiple companies?</summary>
-          <label>Company ID<input name="company" autoComplete="off"/></label>
-        </details>
+
         {!forgot && <>
           <PasswordField label="Password"/>
           <div className="hs-login-row">
@@ -132,12 +133,13 @@ function CompanyPassword({reset}) {
           </div>
         </>}
       </>}
+      {!reset&&<details className="company-id"><summary>Use a company ID</summary><label>Company ID<input name="company" autoComplete="off" placeholder="For accounts at multiple companies"/></label></details>}
       {reset && <NewPassword/>}
       <button disabled={busy} className="co-primary">{busy?"Please wait…":reset?"Save password":forgot?"Email password link":"Sign in"}</button>
       {message && <p role="status">{message}</p>}
       {forgot && <button disabled={busy} type="button" onClick={toggle}>Back to sign in</button>}
     </form>
-    {!reset && !forgot && <Link to="/company/client">Client sign in</Link>}
+    {!reset && !forgot && <div className="access-links"><Link to="/company/client">Client sign in</Link><Link to="/company/register">Register company</Link></div>}
   </section>;
 }
 function Access({mode}) {
@@ -177,7 +179,7 @@ function Access({mode}) {
 
 export default function CompanyPortal({page}) {
   return <main className="co-shell">
-    {page!=="workspace" && <header className="co-top"><Link to="/" className="co-brand"><Building2/>HomeSpace</Link>
+    {!["workspace","login","reset"].includes(page) && <header className="co-top"><Link to="/" className="co-brand"><Building2/>HomeSpace</Link>
       <nav><Link to="/company/register">Register company</Link><Link to="/company/login">Sign in</Link><Link to="/company">Workspace</Link></nav>
     </header>}
     <div className={page==="workspace"?"hs-workspace":"co-inner"}>
