@@ -1,3 +1,4 @@
+import Brand from "../company/Brand";
 import CompanySummary from "../company/CompanySummary";
 import TeamBusiness from "../superadmin/TeamBusiness";
 import { useEffect, useState } from "react";
@@ -658,11 +659,7 @@ async function submitAssignmentRequest() {
 
                 <div className="agent-brand-row">
 
-                    <img
-                        src="/images/logo.png"
-                        alt="HomeSpace"
-                        className="agent-brand-logo"
-                    />
+                    <Brand/>
 
                     <button
                         type="button"

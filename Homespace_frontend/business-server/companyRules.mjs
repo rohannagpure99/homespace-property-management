@@ -44,6 +44,7 @@ export function canRead(user,row) {
     return ["Request","Visit","Unit","Invoice","Payment"].includes(row.kind) &&
       (row.client===user.id || (row.kind==="Unit" && row.owner===user.id));
   }
+  if(user.role==="Accountant"&&row.kind==="Bookings")return allowed(user,"Manage payments")&&["Approved","Cancelled"].includes(row.state);
   if(financial.includes(row.kind))return allowed(user,"Financial reports")||allowed(user,"Manage payments");
   if(user.role==="Accountant") return row.kind==="Agreements" || (row.kind==="Reminders"&&row.assignee===user.id);
   return user.role==="Manager" || row.assignee===user.id || ["Unit","Project","Property"].includes(row.kind);
@@ -73,6 +74,15 @@ export function canChange(user,row) {
     !outsiders.includes(user.role) && (user.role==="Admin" || !user.readOnly);
 }
 export const openLead=row=>row.kind==="Lead" && !["Lost","Won"].includes(row.state);
+
+export function linkSalesLead(rows,actor,record,leadId){
+  if(!leadId)return;
+  const lead=rows.find(r=>r.id===leadId&&r.branch===record.branch&&openLead(r)&&canRead(actor,r));
+  validate(lead,"Choose an open lead in this branch.",400);
+  if(record.kind==="Visit"&&lead.client)validate(lead.client===record.client,"Customer does not match lead.",400);
+  record.crmLead=lead.id;
+  record.demo=!!(record.demo||lead.demo);
+}
 
 function positiveMoney(amount) {
   validate(/^\d{1,10}(\.\d{1,2})?$/.test(String(amount)) && Number(amount)>0,"Use a positive amount with at most two decimal places.",400);
@@ -148,6 +158,7 @@ export function applyAction(data,actor,input,uid) {
     validate(active && canChange(actor,active));
     const {kind}=active;
     const next=input.state;
+    if(kind==="Visit"&&next==="Scheduled")validate(!rows.some(r=>r.kind==="Visit"&&r.state==="Scheduled"&&r.due===active.due&&r.time===active.time&&(r.client===active.client||(active.assignee&&r.assignee===active.assignee))),"This appointment conflicts with another visit.",409);
     validate(stages[kind].includes(next) && next!==active.state,"Choose another status.",400);
     if(kind==="Invoice") {
       validate(active.state==="Due" && next==="Paid","Already recorded.",409);
@@ -168,6 +179,7 @@ export function applyAction(data,actor,input,uid) {
     }
     if(kind==="Lead") {
       if(next==="Lost") active.reason=field(input.reason,"loss reason",300);
+      else delete active.reason;
       for(const task of rows.filter(r=>r.lead===active.id && r.state==="Open")) {
         if(["Lost","Won"].includes(next)) task.state="Done";
       }
@@ -197,6 +209,7 @@ export function applyAction(data,actor,input,uid) {
       (active.assignments??=[]).unshift({time:new Date().toISOString(),by:actor.name,to:worker.name});
       for(const r of rows.filter(r=>r.kind==="Assignment requests"&&r.property===active.id&&r.state==="Pending"))r.state=r.assignee===worker.id?"Approved":"Declined";
     }
+    if(active.kind==="Visit"&&active.state==="Scheduled")validate(!rows.some(r=>r.id!==active.id&&r.kind==="Visit"&&r.state==="Scheduled"&&r.assignee===worker.id&&r.time===active.time&&r.due===active.due),"Staff member has another visit at this time.",409);
     active.assignee=worker.id;
     rows.filter(r=>r.lead===active.id).forEach(r=>{r.assignee=worker.id;});
     log("Assigned to "+worker.name,active.id);
@@ -227,6 +240,12 @@ export function applyAction(data,actor,input,uid) {
     row.due=date;
   }
   if(["Invoice","Expense","Unit"].includes(kind) || (kind==="Lead" && input.amount)) row.cents=positiveMoney(input.amount);
+  if(kind==="Invoice"&&input.taxRate){
+    validate(/^\d{1,3}(\.\d{1,2})?$/.test(input.taxRate)&&+input.taxRate<=100,"Enter a tax rate from 0 to 100.",400);
+    row.taxRate=Number(input.taxRate);
+    row.taxCents=Math.round(row.cents*Math.round(row.taxRate*100)/10000);
+    row.cents+=row.taxCents;
+  }
   if(["Request","Visit","Invoice","Lead"].includes(kind)) {
     row.client=outsiders.includes(actor.role)?actor.id:input.client||"";
     if(row.client || ["Invoice","Visit"].includes(kind)) {
@@ -245,19 +264,52 @@ export function applyAction(data,actor,input,uid) {
     }
   }
   if(kind==="Lead") {
-    row.contact=field(input.contact,"phone or email").toLowerCase().replace(/[ ()-]/g,"");
+    const contact=field(input.contact,"phone or email").toLowerCase();
+    row.contact=contact.includes("@")?contact:contact.replace(/[ ()-]/g,"");
+    if(input.enquiry){
+      const source=rows.find(r=>r.kind==="Enquiries"&&r.id===input.enquiry&&r.branch===branch&&canRead(actor,r));
+      validate(source&&!source.convertedTo&&source.state!=="Closed","Enquiry is closed or already converted.",409);
+      if(source.client)row.client=source.client;
+      source.convertedTo=row.id;
+      source.state="Closed";
+      row.enquiry=source.id;
+      if(source.property)row.property=source.property;
+      if(source.details)row.details=source.details;
+      row.demo=!!source.demo;
+      log("Converted enquiry to lead",source.id);
+    }
     validate(row.contact.length>=6 && !rows.some(r=>openLead(r) && r.contact===row.contact),"Invalid or duplicate active lead.",409);
     row.source=field(input.source,"source");
+    if(input.campaign){
+      validate(["Admin","Manager"].includes(actor.role)&&rows.some(r=>r.kind==="Campaigns"&&r.branch===branch&&r.id===input.campaign&&r.state==="Active"),"Choose an active campaign.",400);
+      row.campaign=input.campaign;row.source="Campaign";
+    }
     row.location=input.location?field(input.location,"preferred location"):"";
     if(input.expected)row.expected=positiveMoney(input.expected);
     row.priority=["Hot","Warm","Cold"].includes(input.priority)?input.priority:"Warm";
-    rows.unshift({kind:"Task",branch,id:uid(),assignee:row.assignee,title:"Follow up · "+row.title,due:row.due,state:"Open",lead:row.id});
+    rows.unshift({kind:"Task",branch,id:uid(),assignee:row.assignee,title:"Follow up · "+row.title,due:row.due,state:"Open",lead:row.id,demo:!!row.demo});
   }
   if(kind==="Visit") {
+    if(input.property){
+      const property=rows.find(r=>r.kind==="Property"&&r.branch===branch&&r.id===input.property);
+      validate(property&&!outsiders.includes(actor.role),"Choose a branch property.",400);
+      row.property=property.id;
+      row.demo=!!property.demo;
+    }
+    linkSalesLead(rows,actor,row,input.crmLead);
     row.time=field(input.time,"visit time",5);
     validate(/^([01]\d|2[0-3]):[0-5]\d$/.test(row.time),"Choose a valid visit time.",400);
     validate(!rows.some(r=>r.kind==="Visit" && r.state==="Scheduled" && r.due===row.due && r.time===row.time &&
       (r.client===row.client || (row.assignee && r.assignee===row.assignee))),"A viewing is already scheduled at that time.",409);
+  }
+  if(kind==="Visit"&&row.crmLead){
+    const lead=rows.find(r=>r.id===row.crmLead);
+    if(!row.demo||lead.demo){
+      if(["New","Contacted","Interested"].includes(lead.state)){
+        lead.state="Viewing";
+        log("Lead → Site visit",lead.id);
+      }
+    }
   }
   if(kind==="Invoice"&&input.unit){
     const unit=rows.find(r=>r.kind==="Unit"&&r.id===input.unit&&r.branch===branch);

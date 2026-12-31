@@ -1,10 +1,11 @@
+import Brand from "./Brand";
 import {PasswordField,NewPassword} from "./PasswordFields";
-import {useState} from "react";
+import {lazy,useState} from "react";
 import {Link, useNavigate, useLocation} from "react-router-dom";
-import {Building2,ArrowRight,ShieldCheck,Users,Clock3} from "lucide-react";
+import {ArrowRight,ShieldCheck,Users,Clock3} from "lucide-react";
 import {request} from "./api";
-import Platform from "./Platform";
-import Workspace from "./Workspace";
+const Platform=lazy(()=>import("./Platform"));
+const Workspace=lazy(()=>import("./Workspace"));
 import "./company.css";
 import "./workspacePolish.css";
 
@@ -117,7 +118,7 @@ function CompanyPassword({reset}) {
     if(location.search)navigate("/company/login",{replace:true});
   }
   return <section className="co-card company-access">
-    <Link to="/" className="co-brand"><Building2/>HomeSpace</Link>
+    <Link to="/" className="co-brand"><Brand/></Link>
     <form className="co-stack" onSubmit={submit}>
       <h1>{reset?"Choose a password":forgot?"Set or reset password":"Company sign in"}</h1>
       {!reset && <>
@@ -179,7 +180,7 @@ function Access({mode}) {
 
 export default function CompanyPortal({page}) {
   return <main className="co-shell">
-    {!["workspace","login","reset"].includes(page) && <header className="co-top"><Link to="/" className="co-brand"><Building2/>HomeSpace</Link>
+    {!["workspace","login","reset"].includes(page) && <header className="co-top"><Link to="/" className="co-brand"><Brand/></Link>
       <nav><Link to="/company/register">Register company</Link><Link to="/company/login">Sign in</Link><Link to="/company">Workspace</Link></nav>
     </header>}
     <div className={page==="workspace"?"hs-workspace":"co-inner"}>

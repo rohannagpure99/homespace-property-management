@@ -1,3 +1,4 @@
+import Brand from "../company/Brand";
 import CompanySummary from "../company/CompanySummary";
 import TeamBusiness from "../superadmin/TeamBusiness";
 import AssignmentProperties from "../superadmin/Properties/Properties";
@@ -866,12 +867,7 @@ if (selectedUnitProperty) {
                     {/* HomeSpace company logo */}
           {/* HomeSpace branding */}
             <div className="brand homespace-brand">
-              <img
-                src="/images/logo.png"
-                alt="HomeSpace - Real Estate Management"
-                className="homespace-brand-image"
-
-              />
+              <Brand/>
             </div>
          
         <div className="menu-label">MAIN MENU</div>

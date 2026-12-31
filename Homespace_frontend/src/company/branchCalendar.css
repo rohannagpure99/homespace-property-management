@@ -1,0 +1,22 @@
+.hs-desk .co-metrics.org-totals article {
+  background:linear-gradient(110deg,#fff 24%,#ffffff90 70%,#ffffff24),url("./skyline.svg") right bottom / auto 65% no-repeat,#f6faff;
+}
+.hs-desk .branch-days {
+  background:linear-gradient(105deg,#fff 38%,#ffffffba),url("./skyline.svg") right bottom / auto 105px no-repeat,#edf7ff;
+  display:grid;gap:12px;
+}
+.branch-days h3,.branch-days button,.staff-report button {display:inline-flex;align-items:center;gap:8px;margin:0}
+.branch-day {display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:10px;border-top:1px solid #d7e5f4;overflow-wrap:anywhere}
+.branch-day time {background:#e4f5f4;color:#10665d;padding:5px 10px;border-radius:7px;font-variant-numeric:tabular-nums}
+.branch-day button {margin-left:auto}
+.org-month [data-state=Holiday]{background:#fff1cc;color:#805413}
+.hs-desk .staff-report {min-width:0;max-width:100%;padding:14px;background:#f5f9ff;border:1px solid #d6e4f6;border-radius:12px}
+.staff-report summary {cursor:pointer;font-weight:650;color:#174f99}
+.staff-report small {display:block;margin:10px 0}
+.staff-report>div {overflow-x:auto}
+.staff-report table {border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;background:#fff}
+.staff-report :is(th,td) {text-align:right;padding:10px;white-space:nowrap;border-bottom:1px solid #e0e9f5}
+.staff-report :is(th,td):first-child {text-align:left}
+.staff-report th {color:#345375;background:#e7f0fc;font-size:13px}
+.staff-report button {margin-top:12px}
+@media(max-width:600px){.hs-desk .co-metrics.org-totals article{background-size:auto,85% auto}.branch-days .co-heading{flex-wrap:wrap}}

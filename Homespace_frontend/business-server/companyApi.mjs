@@ -1,3 +1,4 @@
+import {processReminders} from "./reminderQueue.mjs";
 import {createHash} from "node:crypto";
 import {accounts} from "./companyAccounts.mjs";
 import {companyMessage} from "./companyMessage.mjs";
@@ -121,7 +122,7 @@ export function companyApi(store,{production=false,identity=platformUser,deliver
       const parts=[];
       for await(const chunk of req) {
         bytes+=chunk.length;
-        validate(bytes<=(route==="/webhook"?524288:["/action","/export"].includes(route)?262144:32000),"Request too large.",413);
+        validate(bytes<=(route==="/webhook"?524288:["/action","/export"].includes(route)?2900000:32000),"Request too large.",413);
         parts.push(chunk);
       }
       const raw=Buffer.concat(parts);
@@ -189,7 +190,23 @@ export function companyApi(store,{production=false,identity=platformUser,deliver
         if(delivery==="email") validate(deliver,"Configure email first.",503);
         return send(await invitation(store.review(body.id,body.action,body.reason,actor),origin,delivery,production,deliver));
       }
+      if(route==="/reminders"){
+        const providers={};
+        if(deliver)providers.email=job=>deliver(job.to,job.subject,job.text);
+        if(env.HOMESPACE_WHATSAPP_WEBHOOK?.startsWith("https://")&&env.HOMESPACE_WHATSAPP_TOKEN){
+          providers.whatsapp=async job=>{
+            const response=await fetch(env.HOMESPACE_WHATSAPP_WEBHOOK,{method:"POST",redirect:"error",signal:AbortSignal.timeout(12000),
+              headers:{"Content-Type":"application/json",Authorization:"Bearer "+env.HOMESPACE_WHATSAPP_TOKEN},
+              body:JSON.stringify({to:job.to,text:job.text,idempotencyKey:job.key})});
+            validate(response.ok);
+          };
+        }
+        return send(await processReminders(store,session,body,providers));
+      }
+      if(route==="/security")return send(store.security(session,body));
+      if(route==="/document")return send(store.documentFile(session,body.id));
       if(route==="/export")return send({rows:store.exportRows(session,body.ids)});
+      if(route==="/workspace")store.generateRent(session);
       if(route==="/workspace")return send({...account.workspace(session),mail:!!deliver,billing:!!stripe});
       if(route==="/action") {
         if(["invite","resend"].includes(body.action) && delivery==="email")validate(deliver,"Configure email first.",503);

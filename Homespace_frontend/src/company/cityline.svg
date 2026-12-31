@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 180" fill="none">
+  <defs>
+    <pattern id="glass" width="10" height="9" patternUnits="userSpaceOnUse">
+      <path d="M0 0h10v9" stroke="#92e8ff" stroke-opacity=".38"/>
+    </pattern>
+    <linearGradient id="facade" x2="0" y2="1">
+      <stop stop-color="#75dce8" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#06315c" stop-opacity=".9"/>
+    </linearGradient>
+    <g id="tower" stroke="#a5efff" stroke-opacity=".45">
+      <path d="M0 180V25L48 8l22 12v160" fill="url(#facade)"/>
+      <path d="M0 180V25L48 8v172" fill="url(#glass)"/>
+      <path d="M54 12v168m8-164v164"/>
+    </g>
+    <g id="flats" stroke="#b9ecff" stroke-opacity=".46">
+      <path d="M0 180V83l50-16 34 12v101" fill="#12395d"/>
+      <path d="M50 67v113M0 98l50-15 34 11M0 113l50-14 34 10M0 128l50-13 34 9M0 143l50-12 34 8M0 158l50-11 34 7M0 173l50-10 34 6"/>
+      <path d="M8 81v99m12-103v103m12-107v107m33-107v107" opacity=".55"/>
+    </g>
+  </defs>
+  <circle cx="803" cy="102" r="83" fill="#a2ffff" opacity=".08"/>
+  <path fill="#85d7f5" opacity=".14" d="M0 180v-18h150v-32h28V99h38v44h34v-25h27V81h22v57h48V54h27v47h85V68h54v42h32V33h34v57h16v-9h56v45h31V60h27v13h46V38h25v75h73V78h50v23h58V32h49v148Z"/>
+  <use href="#tower" x="279" y="66"/><use href="#tower" x="383" y="14"/>
+  <use href="#tower" x="458" y="47"/><use href="#tower" x="632" y="27"/>
+  <use href="#tower" x="792" y="52"/><use href="#tower" x="872"/>
+  <use href="#flats" x="220" y="65"/><use href="#flats" x="326" y="21"/>
+  <use href="#flats" x="436" y="63"/><use href="#flats" x="534" y="21"/>
+  <use href="#flats" x="680" y="49"/><use href="#flats" x="757" y="12"/>
+  <use href="#flats" x="845" y="62"/><use href="#flats" x="924" y="20"/>
+</svg>

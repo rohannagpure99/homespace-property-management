@@ -1,3 +1,4 @@
+import ViewButtons from "./ViewButtons";
 import {Totals} from "./Workforce";
 import {ChangePassword} from "./PasswordFields";
 import {useEffect,useRef,useState} from "react";
@@ -32,13 +33,14 @@ export function FormButton({label,title,save,build,children,primary,drawer,submi
   const [open,toggle]=useState(false);
   const [step,setStep]=useState(0);
   const [review,setReview]=useState([]);
+  const [sending,setSending]=useState(false);
   const next=steps&&step<steps.length;
   const [error,setError]=useState("");
   const t=useText();
   async function send(e){
     e.preventDefault();
     if(next){
-      const fields=[...e.currentTarget.querySelectorAll("input,select")];
+      const fields=[...e.currentTarget.querySelectorAll("input,select,textarea")];
       if(fields.some(el=>!el.closest("[hidden]")&&!el.reportValidity()))return;
       setReview(fields.filter(el=>el.value).map(el=>[el.labels[0]?.firstChild.textContent||el.name,el.selectedOptions?.[0]?.textContent||el.value]));
       setStep(step+1);
@@ -46,7 +48,11 @@ export function FormButton({label,title,save,build,children,primary,drawer,submi
       return;
     }
     const form=new FormData(e.currentTarget);
-    if(await save(build(Object.fromEntries(form),form),setError))toggle(false);
+    if(sending)return;
+    setSending(true);
+    try{
+      if(await save(build(Object.fromEntries(form),form),setError))toggle(false);
+    }finally{setSending(false);}
   }
   return <>
     <button type="button" className={primary?"co-primary":""} onClick={()=>{setStep(0);setError("");toggle(true);}}>{icon}{t(label)}</button>
@@ -57,7 +63,7 @@ export function FormButton({label,title,save,build,children,primary,drawer,submi
           {!next&&<>{review.map(([k,v])=><div className="org-line" key={k}><strong>{k}</strong>{v}</div>)}
             <small>Staff set a password before HR or Super Admin approves access.</small></>}
         </>:children}</div>
-        <footer><button type="button" onClick={cancel}>{t("Cancel")}</button>{steps&&step>0&&<button type="button" onClick={()=>setStep(step-1)}>{t("Back")}</button>}<button className="co-primary">{t(next?"Continue":submit)}</button></footer>
+        <footer><button type="button" disabled={sending} onClick={cancel}>{t("Cancel")}</button>{steps&&step>0&&<button type="button" disabled={sending} onClick={()=>setStep(step-1)}>{t("Back")}</button>}<button className="co-primary" disabled={sending} aria-busy={sending}>{t(sending?"Saving…":next?"Continue":submit)}</button></footer>
       </form>}
     </FormDialog>}
   </>;
@@ -140,7 +146,7 @@ export function Offices({offices,defaultState,jobs,branches,data,user,people,sav
       <BranchForm {...{defaultState,people,user,save}}/>
       <input type="search" aria-label="Find branch" placeholder="Search branch, city, state or code" value={query} onChange={e=>search(e.target.value)}/>
       <select aria-label="Branch status" value={status} onChange={e=>filter(e.target.value)}><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
-      <button aria-pressed={!list} onClick={()=>setList(false)}>{t("Grid")}</button><button aria-pressed={list} onClick={()=>setList(true)}>{t("List")}</button>
+      <ViewButtons list={list} onChange={setList}/>
     </div>
     {!shown.length&&<p>No branches match your filters.</p>}
     <div className={"co-grid hs-offices"+(list?" org-list":"")}>{shown.map(b=>{

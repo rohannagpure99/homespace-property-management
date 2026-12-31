@@ -37,3 +37,10 @@
   .sp-tools select,.sp-tools button[aria-pressed] {flex:1 1 42%}
   .sp-summary>div {padding:10px}
 }
+
+.sp-priority-note {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 18px;margin-top:14px;padding:12px 16px;background:#edf5ff;border-radius:12px;color:#38536f;font-size:13px;line-height:1.5}
+.sp-priority-note strong {grid-column:1/-1;color:#193b65}
+.sp-priority-note span:first-of-type b {color:#aa3131}
+.sp-priority-note span:nth-of-type(2) b {color:#8a5100}
+.sp-priority-note span:last-of-type b {color:#195ca6}
+@container(max-width:760px){.sp-priority-note{grid-template-columns:1fr}}

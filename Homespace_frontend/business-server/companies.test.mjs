@@ -1,3 +1,4 @@
+import {processReminders} from "./reminderQueue.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createServer} from "node:http";
@@ -6,31 +7,7 @@ import {accounts} from "./companyAccounts.mjs";
 import {companyApi} from "./companyApi.mjs";
 import {today} from "./companyRules.mjs";
 
-const application={name:"North",type:"Builder",email:"alice@example.invalid",administrator:"Alice",phone:"918888888888",
-  address:"1 Sample Road",city:"Pune",state:"MH",country:"India",postcode:"411001",reference:"DEMO-123",plan:"Professional"};
-function setup(t) {
-  const store=companies(":memory:");
-  t.after(()=>store.db.close());
-  const apply=input=>{
-    store.register(input);
-    const org=store.platform().companies.find(row=>row.email===input.email);
-    const invite=store.review(org.id,"Active","","platform");
-    const admin=store.redeem(invite.token);
-    const branch=store.view(admin).branches[0].id;
-    return {id:org.id,admin,branch};
-  };
-  const org=apply(application);
-  const save=(session,body)=>store.mutate(session,{branch:org.branch,version:store.view(session).version,...body});
-  const invite=(role,name=role,branch=org.branch)=>{
-    const email=name.toLowerCase()+"@example.invalid";
-    const result=store.redeem(save(org.admin,{action:"invite",role,name,branch,email}).token);
-    if(result)return result;
-    const id=store.view(org.admin).people.find(p=>p.email===email).id;
-    return store.redeem(save(org.admin,{action:"reviewStaff",id,decision:"approve"}).token);
-  };
-  return {store,apply,save,invite,...org};
-}
-
+import {setup,application} from "./demoCompany.mjs";
 test("1–2 registration requires approval, rejection and resubmission are tracked",t=>{
   const s=companies(":memory:");
   t.after(()=>s.db.close());
@@ -519,4 +496,255 @@ test("Company roles can sign in again after logout but cannot reuse a revoked se
     assert.equal(store.view(second).user.role,role);
     store.logout(second);
   }
+});
+
+test("CRM conversion, viewing and booking advance the same lead only once",t=>{
+  const {store,admin,save,invite}=setup(t);
+  const agent=invite("Agent"),manager=invite("Manager"),customer=invite("Customer");
+  const rows=()=>store.view(admin).rows;
+  const due=today();
+  save(agent,{action:"operation",kind:"Enquiries",title:"Riya",due,contact:"ri-ya@example.invalid"});
+  const enquiry=rows()[0].id;
+  const convert={action:"create",kind:"Lead",title:"Riya",source:"Enquiry",due,enquiry,contact:"ri-ya@example.invalid"};
+  save(agent,convert);
+  const crmLead=rows()[0].id;
+  const followUp=today(Date.now()+86400000);
+  save(agent,{action:"note",id:crmLead,text:"Call tomorrow",followUp});
+  assert.equal(rows().find(r=>r.lead===crmLead).due,followUp);
+  assert.equal(rows().find(r=>r.id===enquiry).convertedTo,crmLead);
+  assert.throws(()=>save(agent,{...convert,contact:"another@example.invalid"}),/converted/);
+  assert.equal(rows().filter(r=>r.lead===crmLead).length,1);
+  save(admin,{action:"create",kind:"Property",title:"Park House",location:"Park",city:"Pune",type:"House",amount:2500000});
+  const property=rows()[0].id;
+  save(agent,{action:"create",kind:"Visit",title:"Tour",due,time:"14:00",client:store.view(customer).user.id,crmLead,property});
+  const stage=()=>rows().find(r=>r.id===crmLead).state;
+  assert.equal(stage(),"Viewing");
+  save(agent,{action:"operation",kind:"Bookings",title:"Riya",amount:2000,due,property,crmLead});
+  const approve={action:"transition",id:rows()[0].id,state:"Approved"};
+  assert.throws(()=>save(agent,approve));
+  save(admin,{action:"stage",id:property,state:"Sold"});
+  assert.throws(()=>save(manager,approve),/available/);
+  save(admin,{action:"stage",id:property,state:"Available"});
+  save(manager,approve);
+  assert.equal(stage(),"Booking");
+});
+
+test("owner monitors employee time without personal punches or leave",t=>{
+  const {store,admin,invite,save}=setup(t);
+  const employee=store.view(admin).user.id;
+  const entry={action:"operation",kind:"Attendance",title:"Shift",due:today()};
+  const leave={action:"operation",kind:"Leave",title:"Leave",start:"2030-05-01",due:"2030-05-02"};
+  for(const direction of ["in","out"])assert.throws(()=>save(admin,{action:"clock",direction}),/employees only/);
+  assert.throws(()=>save(admin,{action:"correction"}),/employees only/);
+  assert.throws(()=>save(admin,leave),/employees only/);
+  assert.throws(()=>save(admin,{...entry,employee}));
+  const agent=invite("Agent");
+  save(admin,{...entry,employee:store.view(agent).user.id});
+  save(agent,leave);
+  save(admin,{action:"transition",id:store.view(agent).rows[0].id,state:"Approved"});
+  assert.equal(store.view(agent).rows[0].state,"Approved");
+});
+
+test("staff links stay private and follow branch access",t=>{
+  const {admin,invite,save,store}=setup(t);
+  const hr=invite("HR"),agent=invite("Agent"),manager=invite("Manager");
+  const doc={action:"staffDocument",id:store.view(agent).user.id,title:"Offer",url:"https://example.invalid/offer",expires:"2030-10-02"};
+  assert.throws(()=>save(hr,{...doc,url:"http://example.invalid"}));
+  assert.throws(()=>save(manager,doc));
+  save(hr,doc);
+  assert.throws(()=>save(admin,doc));
+  assert.equal(store.view(hr).staffDocuments.length,1);
+  save(admin,{action:"branch",name:"Mumbai"});
+  const other=store.view(admin).branches.find(b=>b.name==="Mumbai");
+  const outside=invite("HR","Outside",other.id);
+  assert.equal(store.view(outside).staffDocuments.length,0);
+  assert.throws(()=>save(outside,{...doc,url:"https://example.invalid/new"}));
+  for(const session of [agent,manager])assert.equal(store.view(session).staffDocuments.length,0);
+  const remove=store.view(admin).staffDocuments[0].id;
+  save(admin,{...doc,remove});
+  assert.equal(store.view(hr).staffDocuments.length,0);
+});
+
+test("branch holidays are maintained only by owners and authorised local HR",t=>{
+  const {save,store,invite,admin}=setup(t);
+  const agent=invite("Agent"),hr=invite("HR"),manager=invite("Manager");
+  const holiday={action:"holiday",day:"2027-08-15",title:"Independence Day"};
+  for(const session of [agent,manager])assert.throws(()=>save(session,holiday));
+  assert.throws(()=>save(hr,{...holiday,day:"2027-02-30"}));
+  save(hr,holiday);
+  assert.throws(()=>save(admin,holiday));
+  assert.equal(store.view(agent).branches[0].holidays[0].title,holiday.title);
+  save(admin,{action:"branch",name:"Mumbai"});
+  const branch=store.view(admin).branches.find(b=>b.name==="Mumbai").id;
+  assert.throws(()=>save(hr,{...holiday,branch}));
+  save(admin,{...holiday,remove:true});
+  assert.equal(store.view(agent).branches[0].holidays.length,0);
+});
+
+test("rosters, payroll, PDF privacy and property document access",t=>{
+  const {admin,store,save,invite}=setup(t);
+  const agent=invite("Agent"),hr=invite("HR"),manager=invite("Manager");
+  const employee=store.view(agent).user.id;
+  const due=today();
+  const shift={action:"roster",employee,due,opens:"09:00",closes:"17:00"};
+  assert.throws(()=>save(manager,shift));
+  save(hr,shift);
+  assert.equal(store.view(agent).roster[0].opens,"09:00");
+  const salary={action:"salary",employee,month:due.slice(0,7),base:"10000",bonus:"250.50",deductions:"100"};
+  assert.throws(()=>save(hr,salary));
+  save(admin,{action:"permissions",id:store.view(hr).user.id,grants:{"Prepare payroll":true,"Record attendance":true}});
+  save(hr,salary);
+  assert.equal(store.view(agent).slips.length,0);
+  const approval={action:"approveSalary",id:store.view(admin).slips[0].id,decision:"approve"};
+  assert.throws(()=>save(hr,approval));
+  save(admin,approval);
+  assert.throws(()=>save(admin,salary));
+  assert.equal(store.view(agent).slips[0].net,1015050);
+  assert.equal(store.view(hr).slips.length,0);
+  const pdf=Buffer.from("%PDF-1.4\n%%EOF").toString("base64");
+  save(hr,{action:"staffDocument",id:employee,title:"Letter",pdf});
+  const doc=store.view(admin).staffDocuments[0].id;
+  assert.equal(store.documentFile(hr,doc).pdf,pdf);
+  assert.throws(()=>store.documentFile(manager,doc));
+  assert.ok(!JSON.stringify(store.view(agent)).includes(pdf));
+  save(admin,{action:"operation",kind:"Documents",title:"Plan",due,pdf});
+  const id=store.view(admin).rows[0].id;
+  assert.equal(store.documentFile(manager,id).pdf,pdf);
+  assert.throws(()=>store.documentFile(agent,id));
+});
+
+test("project progress, enquiry duplicates, visit rescheduling and cancellation refunds",t=>{
+  const {admin,store,save,invite}=setup(t);
+  const agent=invite("Agent"),client=store.view(invite("Customer")).user.id;
+  const last=()=>store.view(admin).rows[0];
+  const due=today();
+  save(admin,{action:"create",kind:"Project",title:"Park",location:"Pune"});
+  save(admin,{action:"milestone",id:last().id,title:"Foundation",progress:25,due});
+  assert.equal(last().milestones[0].progress,25);
+  const enquiry={action:"operation",kind:"Enquiries",title:"Test",due,contact:"9876543210"};
+  save(agent,enquiry);
+  assert.throws(()=>save(admin,{...enquiry,contact:"98765 43210"}),/already exists/);
+  save(agent,{action:"create",kind:"Visit",title:"Tour",client,time:"10:30",due});
+  const visit=last().id;
+  save(agent,{action:"visitTime",id:visit,due,time:"15:00"});
+  assert.equal(last().time,"15:00");
+  save(admin,{action:"stage",id:visit,state:"Completed"});
+  save(agent,{action:"feedback",id:visit,feedback:"Interested"});
+  assert.equal(last().feedback,"Interested");
+  save(admin,{action:"create",kind:"Property",title:"Park House",location:"Park",city:"Pune",type:"House",amount:2500000});
+  save(agent,{action:"operation",kind:"Bookings",title:"Booking",property:last().id,due,amount:5000});
+  const id=last().id;
+  save(admin,{action:"transition",id,state:"Approved"});
+  const cashier=invite("Accountant");
+  assert.ok(store.view(cashier).rows.some(r=>r.id===id));
+  assert.throws(()=>save(cashier,{action:"transition",id,state:"Cancelled",reason:"Not allowed"}));
+  assert.throws(()=>save(cashier,{action:"operation",kind:"Bookings",title:"Forbidden",due,amount:10,property:last().property}));
+  save(cashier,{action:"bookingPayment",id,amount:3000,reference:"TX01"});
+  assert.throws(()=>save(admin,{action:"bookingPayment",id,amount:2500,reference:"TX02"}));
+  save(admin,{action:"transition",id,state:"Cancelled",reason:"Changed plans"});
+  const refund={action:"refund",id,amount:1200,reference:"REF123"};
+  assert.throws(()=>save(agent,refund));
+  save(admin,refund);
+  assert.throws(()=>save(admin,refund));
+  assert.throws(()=>save(admin,{...refund,amount:1900,reference:"REF124"}));
+  save(admin,{...refund,amount:1800,reference:"REF124"});
+});
+
+test("lease occupancy, security deposit, commissions and receipt matching",t=>{
+  const {admin,store,save,invite}=setup(t);
+  const client=store.view(invite("Tenant")).user.id,owner=store.view(invite("Owner")).user.id;
+  const employee=store.view(invite("Agent")).user.id;
+  const last=()=>store.view(admin).rows[0];
+  const due=today();
+  save(admin,{action:"profile",id:employee,employeeId:"E01",commission:5,target:10000});
+  save(admin,{action:"create",kind:"Property",title:"Park House",location:"Park",city:"Pune",type:"House",amount:2500000});
+  save(admin,{action:"operation",kind:"Agreements",property:last().id,client,owner,amount:8000,deposit:20000,title:"Lease",start:due,due});
+  const move={action:"occupancy",id:last().id,due};
+  save(admin,move);
+  assert.throws(()=>save(admin,{...move,returned:25000}));
+  save(admin,{...move,returned:18000});
+  assert.equal(last().state,"Ended");
+  save(admin,{action:"create",kind:"Invoice",client,title:"Rent",amount:"8000",due});
+  save(admin,{action:"stage",id:last().id,state:"Paid"});
+  const id=last().id;
+  const match={action:"matchPayment",id,reference:"BANK01",amount:8000};
+  assert.throws(()=>save(admin,{...match,amount:4000}));
+  save(admin,match);
+  assert.throws(()=>save(admin,match));
+  save(admin,{action:"commission",id,employee});
+  assert.equal(last().cents,40000);
+  assert.throws(()=>save(admin,{action:"commission",id,employee}));
+});
+
+test("overnight rosters repeat weekly and conflicting batches roll back",t=>{
+  const {store,save,admin,invite}=setup(t);
+  const agent=invite("Agent"),employee=store.view(agent).user.id;
+  const roster={action:"roster",employee,due:today(),opens:"21:00",closes:"06:00",weeks:3};
+  save(admin,roster);
+  assert.equal(store.view(agent).roster.length,3);
+  assert.throws(()=>save(admin,{...roster,due:today(Date.now()+86400000),opens:"05:00",closes:"12:00"}));
+  assert.equal(store.view(agent).roster.length,3);
+  save(agent,{action:"correction",due:"2024-02-01",start:"22:00",end:"06:00",reason:"Clock error"});
+  const c=store.view(agent).rows[0].correction;
+  assert.equal(Date.parse(c.checkOut)-Date.parse(c.checkIn),8*3600000);
+});
+
+test("rent generation is opt-in and idempotent, invoice tax rounds to paise",t=>{
+  const {admin,store,save,invite}=setup(t);
+  const tenant=invite("Tenant"),client=store.view(tenant).user.id,owner=store.view(invite("Owner")).user.id;
+  const due=today(),rows=()=>store.view(admin).rows;
+  save(admin,{action:"create",kind:"Property",title:"Lake Home",location:"Park",city:"Pune",type:"House",amount:3000000});
+  save(admin,{action:"operation",kind:"Agreements",title:"Lease",property:rows()[0].id,client,owner,amount:12000,deposit:0,start:due,due});
+  const id=rows()[0].id;
+  store.generateRent(admin);
+  assert.equal(rows().length,2);
+  save(admin,{action:"autoRent",id,enabled:true});
+  store.generateRent(tenant);
+  assert.equal(rows().length,2);
+  save(tenant,{action:"tenantMaintenance",agreement:id,title:"Tap",details:"Fix leak"});
+  store.generateRent(admin);store.generateRent(admin);
+  assert.equal(rows().filter(r=>r.kind==="Invoice"&&r.agreement===id).length,1);
+  save(admin,{action:"create",kind:"Invoice",title:"Services",amount:"100.55",taxRate:"10",client,due});
+  assert.equal(rows()[0].taxCents,1006);
+  assert.equal(rows()[0].cents,11061);
+});
+
+test("recovery preserves access and restores operational records with a safety copy",t=>{
+  const {admin,store,save,invite}=setup(t);
+  const agent=invite("Agent");
+  const control=(op,more={})=>store.security(admin,{op,...more,version:store.view(admin).version});
+  const point=control("snapshot",{label:"Before work"}).points[0];
+  assert.deepEqual(store.security(agent).points,[]);
+  assert.throws(()=>store.security(agent,{op:"snapshot",version:store.view(agent).version,label:"Denied"}));
+  save(admin,{action:"create",kind:"Project",title:"Skyline",location:"Pune"});
+  assert.throws(()=>control("restore",{id:point.id,confirm:"Wrong"}));
+  const restored=control("restore",{id:point.id,confirm:"North"});
+  assert.equal(store.view(agent).rows.length,0);
+  assert.ok(restored.points.some(p=>p.label==="Before restore"));
+  assert.throws(()=>control("revoke",{id:restored.sessions.find(s=>s.current).id}));
+  control("revoke",{id:restored.sessions.find(s=>!s.current).id});
+  assert.throws(()=>store.view(agent));
+});
+
+test("customer consent, provider deduplication and campaign attribution",async t=>{
+  const {store,admin,save,invite,branch}=setup(t);
+  const client=invite("Customer");
+  const calls=[];
+  const providers={email:async job=>calls.push(job.subject)};
+  save(admin,{action:"create",kind:"Invoice",title:"Balance",amount:1500,client:store.view(client).user.id,due:today()});
+  assert.equal((await processReminders(store,admin,{branch},providers)).queue.length,0);
+  save(client,{action:"reminderPreferences",email:true});
+  const queue=(await processReminders(store,admin,{branch},providers)).queue;
+  const batch={send:true,branch,keys:[queue[0].key]};
+  await assert.rejects(processReminders(store,client,batch,providers));
+  await processReminders(store,admin,batch,providers);
+  await processReminders(store,admin,batch,providers);
+  assert.deepEqual(calls,["Payment reminder"]);
+  save(client,{action:"reminderPreferences",email:false});
+  assert.equal((await processReminders(store,admin,{branch},providers)).queue.length,0);
+  save(admin,{action:"operation",kind:"Campaigns",title:"Lake",due:today()});
+  const campaign=store.view(admin).rows[0].id;
+  save(admin,{action:"transition",id:campaign,state:"Active"});
+  save(admin,{action:"create",kind:"Lead",contact:"test@example.invalid",title:"Buyer",source:"Campaign",campaign,due:today()});
+  assert.equal(store.view(admin).rows[0].campaign,campaign);
 });

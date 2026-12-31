@@ -1,5 +1,5 @@
 import {groups} from "../../business-server/companyPolicy.mjs";
-import {titles} from "../../business-server/companyRules.mjs";
+import {titles,today} from "../../business-server/companyRules.mjs";
 // Keep the original page keys for bookmarks and permission checks.
 const sections = [
   ["Analytics & reports","Analytics","Reports"],
@@ -38,5 +38,7 @@ export function navigationFor(items) {
 export const notices={Lead:"Lead assignment",Visit:"Site visit",Task:"Follow-up",Bookings:"Booking",Payment:"Payment receipt",Invoice:"Payment reminder",Agreements:"Lease expiry",Reminders:"Reminder",Campaigns:"Campaign"};
 export function activeNotice(r) {
   if(r.kind==="Payment")return false;
+  if(["Documents","Agreements"].includes(r.kind))return r.state!=="Ended"&&Date.parse(r.due)-Date.parse(today())<=30*86400000;
+  if(r.kind==="Enquiries")return r.state!=="Closed"&&r.due<=today();
   return notices[r.kind]&&!["Paid","Done","Ended","Completed","Cancelled","Won","Lost","Rejected"].includes(r.state);
 }

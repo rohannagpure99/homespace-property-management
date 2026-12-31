@@ -12,7 +12,8 @@ const BASE_URL = (
 
 const API = `${BASE_URL}/api`;
 
-function Chatbot({inline=false}) {
+function Chatbot({inline=false,answer,welcome,t=key=>key}) {
+  const [general,mode]=useState(false);
   const [showChatbot, setShowChatbot] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
@@ -20,7 +21,7 @@ function Chatbot({inline=false}) {
   const [chatMessages, setChatMessages] = useState([
     {
       sender: "bot",
-      text: "Hi! 👋 Welcome to HomeSpace. How can I help you find your next property?"
+      text: welcome || "Hi! 👋 Welcome to HomeSpace. How can I help you find your next property?"
     }
   ]);
 
@@ -33,6 +34,11 @@ function Chatbot({inline=false}) {
       return;
     }
 
+    if(answer&&!general){
+      setChatMessages(previous=>[...previous,{sender:"user",text},{sender:"bot",text:answer(text)}]);
+      setChatInput("");
+      return;
+    }
     const previousMessages = chatMessages
       .slice(-10)
       .map((message) => ({
@@ -63,7 +69,7 @@ function Chatbot({inline=false}) {
         },
         body: JSON.stringify({
           message: text,
-          history: previousMessages
+          history: answer?[]:previousMessages
         })
       });
 
@@ -123,7 +129,7 @@ function Chatbot({inline=false}) {
         }
         aria-label="Open HomeSpace chatbot"
       >
-        {inline?"Chat":<img
+        {inline?t("Chat"):<img
           src="/images/chatbot-robot.gif"
           alt="HomeSpace chatbot assistant"
         />}
@@ -137,13 +143,17 @@ function Chatbot({inline=false}) {
           <div className="chatbot-header">
             <div>
               <strong>HomeSpace Assistant</strong>
-              <small>Here to help you</small>
+              {answer?<select aria-label={t("Chat mode")} disabled={chatLoading} value={general?"general":"local"} onChange={e=>{
+                const next=e.target.value==="general";
+                mode(next);setChatInput("");
+                setChatMessages([{sender:"bot",text:next?t("General AI sends your question to the chat service. Company records stay private."):welcome}]);
+              }}><option value="local">{t("Workspace lookup")}</option><option value="general">{t("General AI")}</option></select>:<small>Here to help you</small>}
             </div>
 
             <button
               type="button"
               onClick={() => setShowChatbot(false)}
-              aria-label="Close chatbot"
+              aria-label={t("Close chatbot")}
             >
               ×
             </button>
@@ -162,7 +172,7 @@ function Chatbot({inline=false}) {
                       : "user"
                   }`}
                 >
-                  {message.sender === "bot" ? (
+                  {message.sender === "bot" && !answer ? (
                     <ReactMarkdown
                       remarkPlugins={[remarkGfm]}
                     >
@@ -194,7 +204,7 @@ function Chatbot({inline=false}) {
               onChange={(event) =>
                 setChatInput(event.target.value)
               }
-              placeholder="Ask about properties..."
+              placeholder={answer?t("Ask a question"):"Ask about properties..."}
               disabled={chatLoading}
             />
 

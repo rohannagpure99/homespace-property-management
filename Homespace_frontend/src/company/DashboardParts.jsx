@@ -1,3 +1,5 @@
+import Paged from "./Paged";
+import ViewButtons from "./ViewButtons";
 import {useText} from "./language";
 import {useState} from "react";
 import {roles} from "../../business-server/companyRules.mjs";
@@ -23,10 +25,9 @@ export function Directory({people,children}) {
     <div className="co-actions">
       <strong>{results.length} / {people.length}</strong>
       {departments.length>0&&<select aria-label="Department" value={department} onChange={e=>filter(e.target.value)}><option value="">All departments</option>{departments.map(d=><option key={d}>{d}</option>)}</select>}
-      <button aria-pressed={!list} onClick={()=>layout(false)}>Grid</button>
-      <button aria-pressed={list} onClick={()=>layout(true)}>List</button>
+      <ViewButtons list={list} onChange={layout}/>
     </div>
-    <div className={"co-grid"+(list?" hs-list":"")}>{results.map(children)}</div>
+    <Paged items={results}>{part=><div className={"co-grid"+(list?" hs-list":"")}>{part.map(children)}</div>}</Paged>
     {!results.length && <p>{t("No matching members in this branch.")}</p>}
   </>;
 }
@@ -51,7 +52,7 @@ export function Profile({person:p}) {
   const t=useText();
   return <>
     <div className="co-heading">
-      <span className={"hs-avatar hs-"+p.role}>{p.name.split(" ").slice(0,2).map(s=>s[0]).join("")}</span>
+      {p.profile?.photo?<img className="hs-avatar" style={{objectFit:"cover"}} alt="" referrerPolicy="no-referrer" src={p.profile.photo}/>:<span className={"hs-avatar hs-"+p.role}>{p.name.split(" ").slice(0,2).map(s=>s[0]).join("")}</span>}
       <span className="co-badge">{t(p.role==="Admin"?"Company Super Admin":p.role)}</span>
     </div>
     <div><h3>{p.name}</h3><p>{p.email}</p></div>

@@ -1,5 +1,6 @@
 // Use the same presentation for both SMTP transports. Keep the plain-text alternative.
 export function companyMessage(address, to, subject, text) {
+  if(["Site visit reminder","Payment reminder"].includes(subject))return {from:address,to,subject,text};
   const code = text.match(/^Your company registration code is (\d{6})\./)?.[1];
   const link = text.match(/https?:\/\/[^\s"<>]+\/company\/(?:(?:access|status|reset)#(?:setup\.)?[\w-]+|login)$/)?.[0];
   const status = link?.includes("/company/status#");

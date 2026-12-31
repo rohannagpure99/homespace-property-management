@@ -1,6 +1,9 @@
-import {useRef, useState} from "react";
+import Comparison from "./Comparison";
+import Paged from "./Paged";
+import ViewButtons from "./ViewButtons";
+import {useRef, useState, useMemo} from "react";
 import {FormDialog} from "./Organization";
-import {MapPin,Building2,ArrowRight,LayoutGrid, List, RotateCcw} from "lucide-react";
+import {MapPin,Building2,ArrowRight,RotateCcw} from "lucide-react";
 import {rupees} from "./api";
 import {useText} from "./language";
 import "./propertyBrowser.css";
@@ -14,13 +17,14 @@ function category(row) {
 
 function Flats({property, units}) {
   const dialog = useRef(null);
+  const [opened,open]=useState(false);
   const t = useText();
   const available = units.filter(u => u.state === "Available").length;
   return <>
-    <button className="pb-flats" onClick={() => dialog.current.showModal()}>
+    <button className="pb-flats" onClick={() => {open(true);dialog.current.showModal();}}>
       {t("View flats")} ({units.length}) · {available} {t("Available")}
     </button>
-    <dialog className="pb-dialog" ref={dialog} aria-label={property.title}>
+    <dialog className="pb-dialog" onClose={()=>open(false)} ref={dialog} aria-label={property.title}>
       <div className="co-heading"><h3>{property.title} · {t("Apartment flats")}</h3>
         <button onClick={() => dialog.current.close()}>{t("Close")}</button></div>
       <div className="pb-counts">
@@ -28,39 +32,54 @@ function Flats({property, units}) {
         {[...new Set(["Available","Sold","Rented",...units.map(u => u.state)])].map(status =>
           <span key={status}>{t(status)} · {units.filter(u => u.state === status).length}</span>)}
       </div>
-      {units.length ? <div className="pb-scroll"><table>
+      {opened && (units.length ? <div className="pb-scroll"><table>
         <thead><tr>{["Flat number","Purpose","Price","Status"].map(label => <th key={label}>{t(label)}</th>)}</tr></thead>
         <tbody>{units.map(u => <tr key={u.id}>
           <td>{u.title}</td><td>{u.purpose || u.legacy?.purpose || "—"}</td>
           <td>{u.cents == null ? "—" : rupees(u.cents)}</td><td>{t(u.state)}</td>
         </tr>)}</tbody>
-      </table></div> : <p>{t("No flats linked to this property.")}</p>}
+      </table></div> : <p>{t("No flats linked to this property.")}</p>)}
     </dialog>
   </>;
 }
 
 export default function PropertyBrowser({headerState=false, records, rows, people, children}) {
   const t = useText();
+  const [ids,choose]=useState([]);
   const [filters, setFilters] = useState({});
   const [list, setList] = useState(false);
-  const staff = new Map(people.map(p => [p.id,p]));
-  const projects = new Map(rows.filter(r => r.kind === "Project").map(r => [r.id,r.property]));
-  const units = new Map();
-  for (const row of rows) {
-    if (row.kind !== "Unit") continue;
-    const id = row.property || projects.get(row.project);
-    if (!id) continue;
-    if (!units.has(id)) units.set(id,[]);
-    units.get(id).push(row);
+  const {staff,items,byId}=useMemo(()=>{
+    const staff = new Map(people.map(p => [p.id,p]));
+    const projects = new Map(rows.filter(r => r.kind === "Project").map(r => [r.id,r.property]));
+    const units = new Map();
+    for (const row of rows) {
+      if (row.kind !== "Unit") continue;
+      const id = row.property || projects.get(row.project);
+      if (!id) continue;
+      if (!units.has(id)) units.set(id,[]);
+      units.get(id).push(row);
+    }
+    const items = records.map(row => {
+      const person = staff.get(row.assignee);
+      const agent = person?.role === "Agent" ? person.id : "";
+      const manager = person?.role === "Manager" ? person.id : person?.profile?.manager;
+      return {row, category:category(row), type:row.type, region:row.region || row.legacy?.state,
+        city:row.city, status:row.state, manager:manager || "-", agent:agent || "-",
+        flats:/^apartment$/i.test(row.type) ? (units.get(row.id) || []).filter(u => u.branch === row.branch) : null};
+    });
+    const byId=new Map(items.map(item=>[item.row.id,item]));
+    return {staff,items,byId};
+  },[records,rows,people]);
+  const selected=ids.filter(id=>byId.has(id));
+  function compare(row){
+    const checked=selected.includes(row.id);
+    return <label className="pb-pick">
+      <input type="checkbox" checked={checked} disabled={!checked&&selected.length>=4}
+        aria-label={t("Compare")+" "+row.title}
+        onChange={()=>choose(checked?selected.filter(id=>id!==row.id):[...selected,row.id])}/>
+      {t("Compare")}
+    </label>;
   }
-  const items = records.map(row => {
-    const person = staff.get(row.assignee);
-    const agent = person?.role === "Agent" ? person.id : "";
-    const manager = person?.role === "Manager" ? person.id : person?.profile?.manager;
-    return {row, category:category(row), type:row.type, region:row.region || row.legacy?.state,
-      city:row.city, status:row.state, manager:manager || "-", agent:agent || "-",
-      flats:/^apartment$/i.test(row.type) ? (units.get(row.id) || []).filter(u => u.branch === row.branch) : null};
-  });
   const fields = [
     ["category","Category","All categories"],["type","Type","All types"],
     ["region","State","All states"],["city","City","All cities"],
@@ -103,16 +122,15 @@ export default function PropertyBrowser({headerState=false, records, rows, peopl
         <option value="low">{t("Price")} ↑</option><option value="high">{t("Price")} ↓</option>
       </select>
       <button aria-label={t("Reset filters")} title={t("Reset filters")} onClick={() => setFilters({})}><RotateCcw size={17}/></button>
-      <button aria-label={t("List")} aria-pressed={list} onClick={() => setList(true)}><List size={18}/></button>
-      <button aria-label={t("Grid")} aria-pressed={!list} onClick={() => setList(false)}><LayoutGrid size={18}/></button>
+      <ViewButtons list={list} onChange={setList}/>
     </div>
-    {!matches.length && <p>{t("No matching properties")}</p>}
-    <div className={list ? "pb-list" : "pb-grid"}>{matches.map(({row,flats}) =>
-      children(row,flats && <Flats property={row} units={flats}/>,flats?.length))}</div>
+    {!!selected.length&&<Comparison items={selected.map(id=>byId.get(id))} choose={choose}/>}
+    <Paged items={matches} empty="No matching properties">{part=><div className={list ? "pb-list" : "pb-grid"}>{part.map(({row,flats}) =>
+      children(row,flats && <Flats property={row} units={flats}/>,flats?.length,compare(row)))}</div>}</Paged>
   </div>;
 }
 
-export function ListingCard({row,assignee,units,link,children}){
+export function ListingCard({compare,row,assignee,units,link,children}){
   const t=useText();
   const [open,setOpen]=useState(false);
   const [error,report]=useState("");
@@ -122,7 +140,7 @@ export function ListingCard({row,assignee,units,link,children}){
   const photo=row.photo||row.photos?.[0];
   const close=()=>setOpen(false);
   return <article className="listing-card">
-    <div className="listing-cover">
+    <div className="listing-cover">{compare}
       {photo?<img loading="lazy" src={photo} alt="" referrerPolicy="no-referrer"/>:<Building2 size={36}/>}
       <span className="co-badge" data-status={row.state}>{t(row.state)}</span>
     </div>

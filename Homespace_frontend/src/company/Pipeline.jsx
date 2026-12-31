@@ -1,3 +1,4 @@
+import {FormDialog} from "./Organization";
 import {useRef, useState} from "react";
 import {ChevronLeft, ChevronRight, CalendarDays, Search} from "lucide-react";
 import {stages, today} from "../../business-server/companyRules.mjs";
@@ -12,8 +13,17 @@ const amount = lead => lead.expected || lead.cents || 0;
 const total = leads => rupees(leads.reduce((sum, lead) => sum + amount(lead), 0));
 const date = new Intl.DateTimeFormat("en-IN", {day:"numeric",month:"short",year:"2-digit"});
 
+function score(r){
+  if(r.state==="Won")return 100;
+  if(r.state==="Lost")return 0;
+  const stage={New:0,Contacted:8,Interested:16,Viewing:24,Negotiation:32,Booking:40,Agreement:45};
+  return Math.min(99,({Hot:35,Warm:20,Cold:5}[r.priority]||0)+(stage[r.state]||0)+(r.cents?8:0)+(r.location?5:0)+(r.notes?.length?6:0));
+}
+
 export function Pipeline({rows, save, user, people}) {
   const t = useText();
+  const [lost,setLost]=useState(null);
+  const [error,report]=useState("");
   const track = useRef(null);
   const [search, setSearch] = useState("");
   const [priority, setPriority] = useState("");
@@ -24,7 +34,7 @@ export function Pipeline({rows, save, user, people}) {
   const overdue = lead => open(lead) && lead.due && lead.due < now;
   const query = search.trim().toLowerCase();
   const leads = rows.filter(r => r.kind === "Lead" && (!priority || priority === r.priority)
-    && [r.title,r.location,r.city,staff.get(r.assignee)].join(" ").toLowerCase().includes(query));
+    && [r.title,r.contact,r.source,r.location,r.city,staff.get(r.assignee)].join(" ").toLowerCase().includes(query));
   const visible = lateOnly ? leads.filter(overdue) : leads;
   const lanes = stages.Lead.map(state => ({
     state, label:t(names[state] || state), cards:visible.filter(r => r.state === state)
@@ -33,8 +43,8 @@ export function Pipeline({rows, save, user, people}) {
   function move(id, state) {
     const lead = visible.find(r => r.id === id);
     if (user.readOnly || !lead || lead.state === state || track.current.closest("fieldset:disabled")) return;
-    const reason = state === "Lost" ? window.prompt(t("Why was this lead lost?"))?.trim() : "";
-    if (state !== "Lost" || reason) save({action:"stage",id,state,reason});
+    if(state==="Lost"){report("");setLost(lead);return;}
+    save({action:"stage",id,state});
   }
 
   function navigate(direction) {
@@ -44,12 +54,24 @@ export function Pipeline({rows, save, user, people}) {
   }
 
   return <div className="sp-board">
+    {lost&&<FormDialog title={"Mark lost · "+lost.title} close={()=>setLost(null)} error={error}>{cancel=>
+      <form onSubmit={async e=>{e.preventDefault();if(await save({action:"stage",id:lost.id,state:"Lost",reason:e.currentTarget.elements.reason.value},report))setLost(null);}}>
+        <div className="hs-form-content"><label>Reason for loss<textarea name="reason" maxLength={300} required/></label></div>
+        <footer><button type="button" onClick={cancel}>Cancel</button><button className="co-primary">Mark lost</button></footer>
+      </form>}</FormDialog>}
     <div className="sp-summary">
       <div>{t("Open leads")}<strong>{leads.filter(open).length}</strong></div>
       <div>{t("Open value")}<strong>{total(leads.filter(open))}</strong></div>
       <div>{t("Sold")}<strong>{leads.filter(r => r.state === "Won").length}</strong></div>
       <div>{t("Overdue follow-ups")}<strong>{leads.filter(overdue).length}</strong></div>
     </div>
+    <aside className="sp-priority-note" role="note">
+      <strong>{t("Choose a new lead’s priority based on their interest.")}</strong>
+      <span><b>{t("Hot")}</b> — {t("Ready to visit or book. Call today.")}</span>
+      <span><b>{t("Warm")}</b> — {t("Comparing options. Schedule a follow-up.")}</span>
+      <span><b>{t("Cold")}</b> — {t("No immediate plans. Check back later.")}</span>
+      <small>Score combines priority, stage, budget, preferred location and recorded conversations. Won = 100, lost = 0.</small>
+    </aside>
     <div className="sp-tools">
       <label><Search size={17}/><input type="search" aria-label={t("Search leads")} placeholder={t("Search leads, locations or staff")} value={search} onChange={e => setSearch(e.target.value)}/></label>
       <select aria-label={t("Priority")} value={priority} onChange={e => setPriority(e.target.value)}>
@@ -61,6 +83,7 @@ export function Pipeline({rows, save, user, people}) {
         <option value="" disabled>{t("Go to stage")}</option>
         {lanes.map((lane,i) => <option key={lane.state} value={i}>{lane.label} ({lane.cards.length})</option>)}
       </select>
+      <button onClick={()=>{setSearch("");setPriority("");setLateOnly(false);track.current.scrollTo({left:0});}}>Reset</button>
       <button disabled={edges.start} aria-label={t("Previous stage")} onClick={() => navigate(-1)}><ChevronLeft size={18}/></button>
       <button disabled={edges.end} aria-label={t("Next stage")} onClick={() => navigate(1)}><ChevronRight size={18}/></button>
     </div>
@@ -74,7 +97,7 @@ export function Pipeline({rows, save, user, people}) {
           {cards.map(r => <article className="sp-card" key={r.id} draggable={!user.readOnly}
             onDragStart={e => e.dataTransfer.setData("text/plain",r.id)}>
             <div><b>{r.title}</b><em data-level={r.priority}>{t(r.priority || "Unrated")}</em></div>
-            <small>{t("Score")} {{Hot:90,Warm:60,Cold:30}[r.priority] || 0}/100 {r.demo && " · "+t("Demo")}</small>
+            <small>{t("Score")} {score(r)}/100 {r.demo && " · "+t("Demo")}</small>
             <strong>{rupees(amount(r))}</strong>
             <small>{r.location || r.city || "—"}</small>
             <footer><span>{staff.get(r.assignee) || t("Unassigned")}</span>

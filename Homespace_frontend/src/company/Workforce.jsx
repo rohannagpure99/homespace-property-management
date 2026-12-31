@@ -1,3 +1,4 @@
+import {BranchCalendar,AttendanceReport} from "./BranchCalendar";
 import {useState} from "react";
 import {allowed,controls,workModes,hoursWorked,leaveDefaults,leaveDays} from "../../business-server/companyPolicy.mjs";
 import {today,outsiders} from "../../business-server/companyRules.mjs";
@@ -60,7 +61,7 @@ function onLeave(rows,id,day){
   return rows.some(r=>r.kind==="Leave"&&r.state==="Approved"&&r.assignee===id&&r.start<=day&&r.due>=day);
 }
 
-function Clock({rows,office,user,save,shift}){
+function Clock({rows,office,save,shift}){
   const [mode,setMode]=useState("Office");
   const [error,setError]=useState("");
   const [waiting,setWaiting]=useState(false);
@@ -78,7 +79,7 @@ function Clock({rows,office,user,save,shift}){
     finally{setWaiting(false);}
   }
   return <section className="co-card org-panel">
-    <div className="co-heading"><h3>My shift</h3><span className="co-badge">{today()} · IST</span></div>
+    <div className="co-heading"><h3>My shift</h3><span className="co-badge">{shift?.due||today()} · IST</span></div>
     {shift?<div className="co-actions"><strong>{shift.mode||shift.state} · {time(shift.checkIn)} – {time(shift.checkOut)}</strong>
       {shift.checkIn&&!shift.checkOut&&<>
         <button disabled={waiting} onClick={()=>punch(shift.breakStart?"resume":"break")}>{shift.breakStart?"End break":"Start break"}</button>
@@ -103,11 +104,12 @@ function MonthGrid({month,rows,user,office}){
       {Array.from({length},(_,i)=>{
         const date=month+"-"+String(i+1).padStart(2,"0");
         const record=rows.find(r=>r.kind==="Attendance"&&r.due===date&&r.employee===user.id);
-        const status=onLeave(rows,user.id,date)?"Leave":record?.state||(office.weeklyOff===days[(first.getUTCDay()+i)%7]?"Off":"");
-        return <div key={date} title={date+" "+status} data-state={status} style={i===0?{gridColumnStart:first.getUTCDay()+1}:undefined}>{i+1}<small>{status.slice(0,3)}</small></div>;
+        const holiday=office.holidays?.find(h=>h.day===date);
+        const status=onLeave(rows,user.id,date)?"Leave":record?.state||(holiday?"Holiday":"")||(office.weeklyOff===days[(first.getUTCDay()+i)%7]?"Off":"");
+        return <div key={date} title={[date,status,holiday?.title].filter(Boolean).join(" · ")} data-state={status} style={i===0?{gridColumnStart:first.getUTCDay()+1}:undefined}>{i+1}<small>{status.slice(0,3)}</small></div>;
       })}
     </div>
-    <small>Pre · Present / Abs · Absent / Lea · Leave / Off · Weekly holiday</small>
+    <small>Pre · Present / Abs · Absent / Lea · Leave / Off · Weekly holiday / Hol · Branch holiday</small>
   </details>;
 }
 
@@ -116,25 +118,26 @@ export function TimeDesk({page,rows,people,branch,user,save,company,office}){
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState("");
   const leave=page==="Leave";
-  const staff=people.filter(p=>!outsiders.includes(p.role)&&p.enabled);
+  const owner=user.role==="Admin";
+  const staff=people.filter(p=>p.role!=="Admin"&&!outsiders.includes(p.role)&&p.enabled);
   const name=r=>people.find(p=>p.id===r.employee)?.name||r.requester||r.title;
   const items=rows.filter(r=>r.kind===page);
   const visible=items.filter(r=>(!month||((r.start||r.due).slice(0,7)<=month&&r.due.slice(0,7)>=month))&&(!status||r.state===status)&&
     [name(r),r.title,r.mode].join(" ").toLowerCase().includes(query.toLowerCase()));
   const shifts=items.filter(r=>r.due===today());
-  const shift=shifts.find(r=>r.employee===user.id);
+  const shift=items.find(r=>r.employee===user.id&&r.checkIn&&!r.checkOut)||shifts.find(r=>r.employee===user.id);
   const policy=company.leavePolicy||leaveDefaults;
   const types=[...Object.keys(policy),"Half day","Unpaid"];
   const year=month.slice(0,4)||today().slice(0,4);
-  const totals=leave?Object.fromEntries(Object.entries(policy).map(([k,n])=>[k,n-(company.leaveUsed?.[year]?.[k]||0)])):
-    {"Present today":shifts.filter(r=>r.state==="Present").length,"Late arrivals":shifts.filter(r=>r.late).length,
+  const totals=owner&&leave?Object.fromEntries(["Pending","HR review","Approved","Rejected"].map(state=>[state,visible.filter(r=>r.state===state).length])):leave?Object.fromEntries(Object.entries(policy).map(([k,n])=>[k,n-(company.leaveUsed?.[year]?.[k]||0)])):
+    {...(owner?{"Active employees":staff.length,"Absent today":shifts.filter(r=>r.state==="Absent").length,"Pending corrections":items.filter(r=>r.correction?.state==="Pending").length}:{}),"Present today":shifts.filter(r=>r.state==="Present").length,"Late arrivals":shifts.filter(r=>r.late).length,
     "Field work":shifts.filter(r=>["Site visit","Client meeting","Field marketing"].includes(r.mode)).length,"On leave":staff.filter(p=>onLeave(rows,p.id,today())).length};
   return <>
-    {leave&&<h3>My leave balance · {year}</h3>}
+    {leave&&!owner&&<h3>My leave balance · {year}</h3>}
     <Totals values={totals}/>
-    {!leave&&!user.readOnly&&<Clock {...{rows,office,user,save,shift}}/>}
+    {!leave&&!owner&&!user.readOnly&&<Clock {...{rows,office,save,shift}}/>}
     <div className="co-actions org-actions">
-      {leave&&!user.readOnly&&<FormButton drawer primary label="Apply for leave" save={save} submit="Submit request" build={v=>({...v,title:v.leaveType+" leave",action:"operation",kind:"Leave",branch})}>
+      {leave&&!owner&&!user.readOnly&&<FormButton drawer primary label="Apply for leave" save={save} submit="Submit request" build={v=>({...v,title:v.leaveType+" leave",action:"operation",kind:"Leave",branch})}>
         <Fields defaults={{start:today(),due:today()}} schema={[["leaveType","Leave type",choices(types),true],["start","First day","date",true],["due","Through","date",true],["details","Reason","text",true]]}/>
         <small>Days include weekends. Half days are tracked separately. Split requests across calendar years.</small>
       </FormButton>}
@@ -142,19 +145,21 @@ export function TimeDesk({page,rows,people,branch,user,save,company,office}){
         <Fields defaults={policy} schema={Object.keys(policy).map(k=>[k,k+" (days)","number",true])}/>
         <small>Applies to all branches and calendar years.</small>
       </FormButton>}
-      {!leave&&!user.readOnly&&<FormButton label="Correct missed punch" save={save} build={v=>({...v,action:"correction",branch})}>
+      {!leave&&!owner&&!user.readOnly&&<FormButton label="Correct missed punch" save={save} build={v=>({...v,action:"correction",branch})}>
         <Fields schema={[["due","Shift date","date",true],["start","Check-in (IST)","time",true],["end","Check-out (IST)","time",true],["reason","Reason","text",true]]}/>
       </FormButton>}
       {!leave&&allowed(user,"Record attendance")&&<FormButton label="Record attendance" save={save} build={v=>({...v,title:staff.find(p=>p.id===v.employee)?.name,action:"operation",kind:"Attendance",branch})}>
         <Fields defaults={{due:today()}} schema={[["employee","Employee",staff.filter(p=>p.branch),true],["due","Date","date",true],["state","Status",choices(["Present","Absent"]),true]]}/>
       </FormButton>}
     </div>
-    {!leave&&<MonthGrid {...{month,rows,user,office}}/>}
+    {!leave&&<BranchCalendar {...{office,user,save,month}}/>}
+    {!leave&&!owner&&<MonthGrid {...{month,rows,user,office}}/>}
     <section className="co-card org-panel">
       <h3>{leave?"Leave requests":"Attendance register"} · {visible.length}</h3>
       <div className="co-fields"><input placeholder="Search records" aria-label="Search records" value={query} onChange={e=>setQuery(e.target.value)}/>
         <input type="month" aria-label="Month" value={month} onChange={e=>setMonth(e.target.value)}/>
         <select aria-label="Filter status" value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{[...new Set(items.map(r=>r.state))].map(s=><option key={s}>{s}</option>)}</select></div>
+      {!leave&&<AttendanceReport rows={visible} month={month} user={user}/>}
       {!visible.length&&<p>No matching records. Clear the month to see all dates.</p>}
       {visible.map(r=><div className="org-line" key={r.id}>
         <div><strong>{name(r)}</strong><small>{leave?r.title:r.mode||"Manual entry"} · {r.start&&r.start+" → "}{r.due}</small>

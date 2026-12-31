@@ -1,0 +1,36 @@
+.hs-wordmark {
+  display:inline-flex;
+  align-items:center;
+  gap:.38em;
+  font:750 23px/1.15 "Segoe UI",sans-serif;
+  letter-spacing:-.045em;
+  color:#112b4c;
+  white-space:nowrap;
+}
+.hs-wordmark img {width:1.85em;height:1.85em}
+.hs-wordmark span span {color:#1462cc}
+.hs-rail .hs-wordmark {color:#fff}
+.hs-rail .hs-wordmark span span {color:#66e4d6}
+.hs-desk .hs-rail a.hs-logo {
+  justify-content:center;
+  padding:17px 8px;
+  background:transparent;
+  border-bottom:1px solid #ffffff20;
+}
+@media(max-width:850px){
+  .hs-desk .hs-rail a.hs-logo {padding:3px 0;border:0}
+  .hs-rail .hs-wordmark {font-size:20px}
+}
+
+body :is(.footer-logo,.home-logo) .hs-wordmark img {width:1.75em;height:1.75em;object-fit:contain}
+body :is(.footer-logo,.home-logo) {text-decoration:none}
+body .footer-logo .hs-wordmark,html[data-theme="dark"] .home-logo .hs-wordmark {color:white}
+body .footer-logo .hs-wordmark span span,html[data-theme="dark"] .home-logo .hs-wordmark span span {color:#66e4d6}
+@media(max-width:600px){.home-logo .hs-wordmark{font-size:18px}}
+
+:is(.agent-brand-row,.homespace-brand,.superadmin-brand) .hs-wordmark {
+  display:inline-flex;align-items:center;font-size:18px;color:#fff;
+  background:#102644;border-radius:10px;padding:6px 8px;
+}
+:is(.agent-brand-row,.homespace-brand,.superadmin-brand) .hs-wordmark span span {color:#66e4d6}
+:is(.agent-is-collapsed,.sidebar-collapsed,.superadmin-icons-only) .hs-wordmark>span {display:none}

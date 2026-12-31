@@ -1,3 +1,15 @@
+import ClientDesk from "./ClientDesk";
+import {Preferences,ReminderDesk,CampaignSummary} from "./MarketingHub";
+import {answerFor} from "./workspaceAnswer";
+import {approvalList} from "./approvalList";
+import {Approvals,Security} from "./AdminHub";
+import {Moon,Sun} from "lucide-react";
+import "./workspaceTheme.css";
+import Paged from "./Paged";
+import Statement from "./Statement";
+import {History,StaffDesk,RecordActions} from "./WorkflowPanels";
+import {StaffFiles} from "./StaffFiles";
+import SalesDesk from "./SalesDesk";
 import Assignments from "./Assignments";
 import {canAssign} from "../../business-server/companyRules.mjs";
 import Buildings from "./Buildings";
@@ -12,10 +24,10 @@ import {LanguageContext,preference,translator,useText} from "./language";
 import {Directory,Profile,Showcase} from "./DashboardParts";
 import {Ledger,SectionStats,Timeline} from "./OperationsPanels";
 import PropertyTransfer from "./PropertyTransfer";
-import {useEffect,useState} from "react";
+import {useEffect,useState,useRef} from "react";
 import {Link,useNavigate} from "react-router-dom";
 import {Account,Review,FormButton,Offices,Invite,Membership} from "./Organization";
-import {allowed,menusFor,belongs} from "../../business-server/companyPolicy.mjs";
+import {portalPages,allowed,menusFor,belongs} from "../../business-server/companyPolicy.mjs";
 import {Employee,Operations,Pipeline} from "./BusinessPanels";
 import {Insights,Agenda} from "./Insights";
 import {RecordTools,PropertyMap} from "./PropertyTools";
@@ -25,6 +37,10 @@ import {canCreate,canChange,outsiders,stages,titles,today,openLead} from "../../
 import {request,rupees} from "./api";
 import {Notice} from "./CompanyPortal";
 
+function currentPage(){
+  try{return decodeURIComponent(location.hash.slice(1))||"Overview";}
+  catch{return "Overview";}
+}
 const menus={
   Admin:["Branches","People","Property","Lead","Task","Visit","Project","Unit","Request","Invoice","Expense","Payment","Accounts","Activity"],
   HR:["People","Attendance","Leave"],
@@ -62,7 +78,7 @@ function Entry({regionName="",page,branch,people,rows,user,save}) {
     </select></label>;
 
   return <FormButton primary drawer={["Lead","Invoice","Project","Property","Unit"].includes(page)}
-    label={"+ "+t("Add")+" "+t(["Project","Property","Unit"].includes(page)?page:titles[page])} save={save}
+    label={"+ "+t("Add")+" "+t(["Project","Property","Unit","Lead"].includes(page)?page:page==="Visit"?"Site visit":titles[page])} save={save}
     build={input=>({...input,action:"create",kind:page,branch})}>
     <div className="co-fields">
       <label>{t(page==="Unit"?"Unit number":page==="Lead"?"Customer name":page==="Project"?"Project name":page==="Property"?"Property name":"Title or reference")}
@@ -70,6 +86,7 @@ function Entry({regionName="",page,branch,people,rows,user,save}) {
       {page==="Lead" && <><label>Preferred location<input name="location"/></label><label>Expected revenue (₹)<input name="expected" type="number" min="1"/></label>
         <label>{t("Phone or email")}<input name="contact" required/></label>
         <label>{t("Source")}<select name="source">{["Website","Referral","Walk-in","Campaign","Call"].map(source=><option key={source} value={source}>{t(source)}</option>)}</select></label>
+        {rows.some(r=>r.kind==="Campaigns"&&r.state==="Active")&&options(rows.filter(r=>r.kind==="Campaigns"&&r.state==="Active"),"campaign","Campaign")}
         <label>{t("Priority")}<select name="priority"><option value="Warm">{t("Warm")}</option><option value="Hot">{t("Hot")}</option><option value="Cold">{t("Cold")}</option></select></label>
       </>}
       {["Task","Visit","Lead","Request"].includes(page) && ["Admin","Manager"].includes(user.role) &&
@@ -79,6 +96,8 @@ function Entry({regionName="",page,branch,people,rows,user,save}) {
       {["Task","Visit","Lead","Invoice","Expense"].includes(page) && <label>{t(page==="Lead"?"Follow-up date":page==="Visit"?"Visit date":page==="Expense"?"Expense date":"Due date")}
         <input type="date" name="due" required defaultValue={today()}/></label>}
       {page==="Invoice"&&rows.some(r=>r.kind==="Unit")&&options(rows.filter(r=>r.kind==="Unit").map(u=>({...u,title:[byId(rows,u.project)?.title,u.tower,u.title].join(" · ")})),"unit","Linked unit")}
+      {page==="Visit"&&!outsiders.includes(user.role)&&options(rows.filter(openLead),"crmLead","Linked lead")}
+      {page==="Visit"&&!outsiders.includes(user.role)&&options(rows.filter(r=>r.kind==="Property"),"property","Property")}
       {page==="Visit" && <label>{t("Visit time")}<input type="time" name="time" required/></label>}
       {page==="Property" && <>
         <label>{t("Property type")}<input name="type" placeholder="Choose or enter a type" list="property-kinds" required/><datalist id="property-kinds">{["Apartment","Flat","Villa","Bungalow","House","Land","Commercial","PG"].map(type=><option key={type}>{type}</option>)}</datalist></label>
@@ -91,6 +110,7 @@ function Entry({regionName="",page,branch,people,rows,user,save}) {
 
       {["Property","Unit","Lead","Invoice","Expense"].includes(page) &&
         <label>{t(page==="Lead"?"Budget":"Amount")} (₹)<input name="amount" type="number" min="0.01" step="0.01" required={page!=="Lead"}/></label>}
+      {page==="Invoice"&&<label>Tax rate on amount (%)<input type="number" min="0" max="100" name="taxRate" step="0.01" defaultValue="0"/></label>}
     </div>
 
   </FormButton>;
@@ -124,6 +144,7 @@ function Record({inDrawer=false,onBuilding,row,people,rows,save,busy,user,childr
       {[row.type,row.location,row.location?.toLowerCase().includes(row.city?.toLowerCase())?null:row.city,t(row.priority),t(row.source),row.contact,row.kind!=="Project"&&assigned?.name,byId(people,row.client)?.name,row.due,row.time,row.reason].filter(Boolean)
         .map((value,index)=><span key={index}>{value}</span>)}
     </div>
+    {row.taxCents>0&&<small>Before tax {rupees(row.cents-row.taxCents)} · Tax ({row.taxRate}%) {rupees(row.taxCents)}</small>}
     {row.cents!=null && <strong>{rupees(row.cents)}</strong>}
     {children}{(row.legacy||row.kind==="Property")&&<details className="listing-section"><summary>Property specifications</summary><dl className="listing-specs">
       {Object.entries(row.kind==="Property"?{...row.legacy,property_name:row.title,property_type:row.type||row.legacy?.property_type,address:row.location||row.legacy?.address,city:row.city||row.legacy?.city,state:row.region||row.legacy?.state}:row.legacy)
@@ -133,6 +154,7 @@ function Record({inDrawer=false,onBuilding,row,people,rows,save,busy,user,childr
     </details>}
     {row.kind==="Property"&&user.role==="Agent"&&!user.readOnly&&row.assignee!==user.id&&
       (rows.some(r=>r.kind==="Assignment requests"&&r.property===row.id&&r.state==="Pending")?<small>Request pending</small>:<button onClick={()=>save({action:"requestProperty",id:row.id})}>Request assignment</button>)}
+    <RecordActions {...{row,user,save,people}}/>
     <RecordTools {...{row,user,save,canEdit}}/>
     {row.kind==="Payment" && <a download={"receipt-"+row.id+".txt"} href={"data:text/plain;charset=utf-8,"+encodeURIComponent(
       [row.demo?"DEMO ONLY - NOT PROOF OF PAYMENT":"HomeSpace",row.title,"Receipt "+row.id,"Invoice "+row.invoice,row.due,rupees(row.cents),"Payment recorded by staff"].join("\n"))}>{t("Download receipt")}</a>}
@@ -155,10 +177,11 @@ function Record({inDrawer=false,onBuilding,row,people,rows,save,busy,user,childr
 }
 
 export default function Workspace() {
+  const [dark,theme]=useState(()=>{try{return localStorage.getItem("hs-theme")==="dark";}catch{return false;}});
   const [choice,setChoice]=useState(null);
   const [data,setData]=useState(null);
   const [hideDemo,setHideDemo]=useState(false);
-  const [requested,setPage]=useState(()=>location.hash.slice(1).replaceAll("%20"," ")||"Overview");
+  const [requested,setPage]=useState(()=>currentPage());
   const [selected,select]=useState("");
   const [directoryState,setDirectoryState]=useState("");
   const [directoryBranch,setDirectoryBranch]=useState("all");
@@ -168,10 +191,16 @@ export default function Workspace() {
   const [query,search]=useState("");
   const [error,setError]=useState("");
   const [result,setResult]=useState(null);
+  const saving=useRef(false);
   const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    if(!result?.message||result.url||result.failed)return;
+    const timer=setTimeout(()=>setResult(null),5000);
+    return ()=>clearTimeout(timer);
+  },[result]);
   const navigate=useNavigate();
   useEffect(()=>{
-    const change=()=>setPage(location.hash.slice(1).replaceAll("%20"," ")||"Overview");
+    const change=()=>setPage(currentPage());
     window.addEventListener("hashchange",change);
     return ()=>window.removeEventListener("hashchange",change);
   },[]);
@@ -192,6 +221,8 @@ export default function Workspace() {
     try{await load();}finally{setBusy(false);}
   }
   async function save(input,report=setError) {
+    if(saving.current)return false;
+    saving.current=true;
     setBusy(true);setResult(null);setError("");
     try {
       const response=await request(input.action==="sendSetup"?"send-setup":"action",{...input,version:data.version});
@@ -203,9 +234,10 @@ export default function Workspace() {
       else report(err.message);
       return false;
     }
-    finally {setBusy(false);}
+    finally {saving.current=false;setBusy(false);}
   }
   function go(name){window.scrollTo(0,0);window.location.assign("#"+name);setPage(name);setResult(null);setError("");search("");}
+  if(!data&&!error)return <div className="hs-loading" role="status" aria-label="Loading workspace"><i/><i/><i/><i/><i/></div>;
   if(!data)return <section className="co-card">{error||"Loading workspace…"}{error && <div className="co-actions"><button disabled={busy} onClick={refresh}>Retry</button><Link to="/company/login">Company sign in</Link></div>}</section>;
   const {company,user,branches,people,activity,mail}=data;
   const account=company.id+"."+user.id;
@@ -257,6 +289,7 @@ export default function Workspace() {
   const records=inventory?group("Property").filter(r=>page==="Manage assignments"||(user.role==="Agent"?r.assignee===user.id:!!r.assignee)):group(page);
   const show=overview?pending:records.filter(row=>[row.title,row.state,t(row.state),row.contact,row.source,row.priority,row.location,row.city,row.type,row.floor,row.tower,byId(rows,row.project)?.title,byId(people,row.assignee)?.name].some(value=>String(value??"").toLowerCase().includes(query.toLowerCase())));
   const assigned=outsiders.includes(user.role);
+  const sales=!assigned&&["Lead","Enquiries","Visit","Bookings"].includes(page);
   const buildings=!assigned&&["Unit","Floor view"].includes(page);
   function buildingLink(row){
     if(!["Project","Property"].includes(row.kind))return null;
@@ -264,12 +297,16 @@ export default function Workspace() {
     if(!project||!items.includes("Unit"))return null;
     return <button onClick={()=>{select(project.branch);setSelectedState("");setAllCities(false);setBuilding(project.id);go("Unit");}}>View units →</button>;
   }
-  return <LanguageContext.Provider value={language}><div className="hs-desk" lang={language}>
+  const approvals=items.includes("Approvals")?approvalList(data,branch,rows,branchPeople.filter(p=>!hideDemo||!p.demo)):[];
+  return <LanguageContext.Provider value={language}><div className="hs-desk" data-theme={dark?"dark":"light"} lang={language}>
     <SideMenu {...{navigation,go,counts}} section={section && {...section,active:page}}/>
     <main className="hs-body">
     <div className="co-heading hs-header">
       <div><span className="co-eyebrow">{t(user.role==="Admin"?"Company Super Admin":user.role)} · {user.name}</span><h1>{company.name}</h1></div>
       <div className="co-actions">
+        <button title={t(dark?"Light mode":"Dark mode")} aria-label={t(dark?"Light mode":"Dark mode")} onClick={()=>{
+          theme(!dark);try{localStorage.setItem("hs-theme",dark?"light":"dark");}catch{/* session only */}
+        }}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
         <label className="hs-language"><Languages size={18} aria-hidden="true"/>
           <select aria-label="Language / भाषा" value={language} onChange={switchLanguage}>
             <option value="en" lang="en">English</option>
@@ -303,7 +340,7 @@ export default function Workspace() {
         }}>
           {(branchPage||items.includes("Property"))&&<option value="all">{t("All branches")}</option>}
           {choices.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
-        <Alerts count={rows.filter(r=>r.branch===branch && activeNotice(r)).length} {...{go,page}}/><Chatbot inline/><button disabled={busy} aria-busy={busy} onClick={refresh}>{t("Refresh")}</button>
+        <Alerts count={rows.filter(r=>r.branch===branch && activeNotice(r)).length} {...{go,page}}/><Chatbot key={[account,branch,language,hideDemo,data.version].join("-")} inline t={t} welcome={answerFor("",rows,t)} answer={text=>answerFor(text,rows,t)}/><button disabled={busy} aria-busy={busy} onClick={refresh}>{t("Refresh")}</button>
         <Account {...{user,office,language,switchLanguage,hideDemo,setHideDemo}} logout={async()=>{try{await request("logout");navigate("/company/login",{replace:true});}catch(err){setError(err.message);}}}/>
       </div>
     </div>
@@ -321,18 +358,23 @@ export default function Workspace() {
     <PageTabs {...{section,page,go,counts}}/>
     {!company.current && <p role="alert">{t("Trial or subscription expired. This workspace is read-only.")}</p>}
     {error && <div className="co-actions" role="alert">{error}<button disabled={busy} onClick={refresh}>{t("Refresh")}</button></div>}
-    <Notice result={result?.message?result:null}/>
+    <Notice result={result?.message?{...result,message:t(result.message)}:null}/>
     {["Accounts","Invoice","Expense","Payment"].includes(page) && rows.some(r=>r.demo && ["Invoice","Expense","Payment"].includes(r.kind)) &&
       <aside className="co-notice">{t("Totals include sample transactions. Turn off “Show demo records” to view real amounts only.")}</aside>}
-    {!buildings&&<SectionStats {...{page,rows,events,metrics}}/>}
+    {!sales&&!buildings&&<SectionStats {...{page,rows,events,metrics}}/>}
     {overview && <>
       {user.role==="HR"?<StaffSummary user={user} rows={rows} save={save} people={branchPeople.filter(p=>!hideDemo||!p.demo)}>
         <button className="co-primary" onClick={()=>go("People")}>{t("Employees")}</button>
         <button onClick={()=>go("Attendance")}>{t("Attendance")}</button>
         <button onClick={()=>go("Leave")}>{t("Leave")} · {group("Leave").filter(r=>["Pending","HR review"].includes(r.state)).length}</button>
+        <button onClick={()=>go("Approvals")}>{t("Approvals")} · {approvals.length}</button>
       </StaffSummary>:metrics(assigned?[["Linked units",group("Unit").length],["Visits",group("Visit").length],["Amount due",rupees(sum(outstanding))],["Requests",group("Request").length]]:
         user.role==="Accountant"?[["Outstanding",rupees(sum(outstanding))],["Collected",rupees(received)],["Expenses",rupees(spent)]]:
         [["Open leads",rows.filter(openLead).length],["Active tasks",group("Task").filter(r=>r.state==="Open").length],["Visits",group("Visit").length],["Available units",group("Unit").filter(r=>r.state==="Available").length]])}
+      {user.role!=="HR"&&<div className="hs-quick">
+        {items.includes("Approvals")&&<button onClick={()=>go("Approvals")}>{t("Approvals")} · {approvals.length}</button>}
+        {({Admin:["Analytics","Branches","People"],Customer:["My enquiries","My bookings","Visit"],Owner:["My properties","My agreements","Rental income"],Tenant:["Invoice","My agreements","My maintenance"],Agent:["Lead","Visit","Task"],Manager:["Lead","Bookings","Manage assignments"],Accountant:["Invoice","Payment","Accounts"]}[user.role]||["Request","Invoice","Visit"]).filter(k=>items.includes(k)).map(k=><button key={k} onClick={()=>go(k)}>{t(titles[k]||k)} →</button>)}
+      </div>}
       <Showcase properties={group("Property")} go={go}/>
       {user.role==="HR"?<section className="co-card">
         <h2>{t("Awaiting approval")}</h2>
@@ -343,13 +385,35 @@ export default function Workspace() {
     </>}
     {!branchPage&&!allProperties&&!allOwners&&office.enabled===false&&<aside className="co-notice">This branch is inactive. Manage access under Branches.</aside>}
     <fieldset key={(buildings?"units":page)+scope+region} className="co-enter" data-module={page} disabled={!company.current||busy||(!allProperties&&!allOwners&&office.enabled===false&&!["Branches","People"].includes(page))}>
-      <Operations {...{page,rows,branch,user,save,company,office}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>
+      {portalPages[user.role]?.includes(page)&&<ClientDesk key={page+branch} {...{page,user,branch,save}} rows={(data.clientDesk||[]).filter(r=>!hideDemo||!r.demo)}/>}
+      {page==="Campaigns"&&<CampaignSummary rows={rows}/>}
+      {["WhatsApp","Email marketing"].includes(page)&&user.role==="Admin"&&<ReminderDesk key={branch+page} {...{branch,page,refresh}}/>}
+      {page==="Security"&&assigned&&<Preferences {...{user,save}}/>}
+      {page==="Security"&&<Security {...{data,refresh}}/>}
+      {page==="Approvals"&&<Approvals items={approvals} go={go}/>}
+      {page==="Payment"&&allowed(user,"Manage payments")&&<Statement key={branch} {...{rows,save}}/>}
+      {overview&&outsiders.includes(user.role)&&rows.filter(r=>r.client===user.id&&((r.kind==="Visit"&&r.state==="Scheduled"&&r.due>=today())||(r.kind==="Invoice"&&r.state==="Due"))&&Date.parse(r.due)-Date.parse(today())<=3*86400000).map(r=>
+        <div className="co-card wf-line" key={r.id}><span>{r.kind==="Visit"?"Upcoming visit":r.due<today()?"Payment overdue":"Payment due"} · {r.title}<small>{r.due} {r.time} {r.cents!=null&&rupees(r.cents)}</small></span><button onClick={()=>go(r.kind)}>View {r.kind.toLowerCase()}s</button></div>)}
+      {page==="Attendance"&&<StaffDesk key={branch} {...{data,branch,save}} people={branchPeople}/>}
+      {page==="Invoice"&&outstanding.length>0&&<details className="co-card staff-report"><summary>Outstanding by customer · {outstanding.length} invoices</summary>
+        <div><table><thead><tr><th>Customer</th><th>Not overdue</th><th>1–30 days late</th><th>31+ days late</th></tr></thead>
+          <tbody>{[...new Set(outstanding.map(r=>r.client))].map(id=>{
+            const unpaid=outstanding.filter(r=>r.client===id);
+            return <tr key={id}><td>{byId(people,id)?.name||id||"Unassigned"}</td>{[0,1,31].map(min=>
+              <td key={min}>{rupees(sum(unpaid.filter(r=>{
+                const days=(Date.parse(today())-Date.parse(r.due))/86400000;
+                return min===0?days<=0:min===1?days>0&&days<=30:days>30;
+              })))}</td>)}</tr>;
+          })}</tbody>
+        </table></div>
+      </details>}
+      {!sales&&<Operations {...{page,rows,branch,user,save,company,office}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>}
       {page==="Property map"&&<PropertyMap properties={group("Property")}/>}
       {page==="Sales pipeline"&&<Pipeline {...{rows,save,user,people}}/>}
       {["Calendar","Notifications","Follow-ups","WhatsApp","Email marketing"].includes(page)&&<Agenda {...{page,rows,company,people}}/>}
       {["Analytics","Reports"].includes(page)&&<Insights {...{data,branch,hideDemo,metrics}}/>}
       {allProperties&&allowed(user,"Add property")&&<small>{t("Choose a city to add or import properties.")}</small>}
-      {!buildings && !overview && !allProperties && <Entry regionName={region===missingState?"":states.get(region)||office.state||""} key={page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
+      {!sales && !buildings && !overview && !allProperties && <Entry regionName={region===missingState?"":states.get(region)||office.state||""} key={page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
       {page==="Property" && (user.role!=="Agent"||allowed(user,"Export data")) && <PropertyTransfer canExport={allowed(user,"Export data")} key={"transfer-"+scope} rows={group("Property")} branch={scope} editable={!allProperties&&!user.readOnly&&user.role!=="Agent"} save={save}/>}
       {page==="Branches"&&<>
         <Offices offices={offices} defaultState={states.get(region)} jobs={company.jobs} branches={scope==="all"?choices:choices.filter(b=>b.id===scope)}
@@ -359,7 +423,7 @@ export default function Workspace() {
       {page==="People"&&<StaffSummary {...{user,rows,save}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}><Invite jobs={company.jobs} {...{office,people,user,save,mail}}/></StaffSummary>}
       {!allOwners&&clientRole&&<Invite jobs={company.jobs} {...{office,people,user,save,clientRole,mail}}/>}
       {(page==="People"||clientRole) && <Directory key={scope+page} people={(allOwners?people:branchPeople).filter(p=>(!hideDemo||!p.demo)&&(clientRole?p.role===clientRole:!outsiders.includes(p.role)))}>{p=><article key={p.id} className="co-card">
-        <Profile person={p}/>{clientRole==="Owner"&&<OwnerDetails person={p} branches={branches} rows={allOwners?data.rows:rows}/>}{!clientRole&&<Review {...{user,save,mail}} person={p}/>}{!clientRole&&user.role==="Admin"&&<Membership person={p} {...{branches,save}}/>}{!clientRole&&user.role==="Admin"&&<Employee person={p} people={branchPeople} save={save} user={user}/>}
+        <Profile person={p}/>{clientRole&&<History person={p} rows={allOwners?data.rows:rows}/>}{!clientRole&&<StaffFiles person={p} documents={data.staffDocuments} {...{branch,save,user}}/>}{clientRole==="Owner"&&<OwnerDetails person={p} branches={branches} rows={allOwners?data.rows:rows}/>}{!clientRole&&<Review {...{user,save,mail}} person={p}/>}{!clientRole&&user.role==="Admin"&&<Membership person={p} {...{branches,save}}/>}{!clientRole&&user.role==="Admin"&&<Employee person={p} people={branchPeople} save={save} user={user}/>}
         <div className="co-actions">{user.role==="Admin"&&(!p.onboarding||p.onboarding==="Approved")&&!p.demo && p.branch && p.id!==user.id && (p.role!=="Admin" || people[0].id===user.id) && <select aria-label={"Access for "+p.name} value={p.suspended?"suspended":!p.enabled?"disabled":p.readOnly?"readonly":"enabled"}
           onChange={e=>save({action:"access",id:p.id,access:e.target.value})}>
           <option value="enabled">{t("Standard access")}</option>{p.role!=="Admin" && <option value="readonly">{t("Read only")}</option>}<option value="suspended">Suspend</option><option value="disabled">{t("Disable account")}</option>
@@ -386,11 +450,11 @@ export default function Workspace() {
         {r.state==="Pending"&&allowed(user,"Assign property")&&!user.readOnly&&<div className="co-actions">{["Approved","Rejected"].map(state=><button key={state} onClick={()=>save({action:"reviewProperty",id:r.id,state})}>{state==="Approved"?"Approve":"Reject"}</button>)}</div>}
       </article>)}{!records.length&&<p>No assignment requests.</p>}</div>}
       {page==="Activity" && <Timeline events={events}/>}
-      {page==="Manage assignments"?<Assignments {...{records,people,user,save}} details={(row,submit)=><Record inDrawer onBuilding={buildingLink(row)} {...{row,people,rows,user,busy}} save={submit}/>}/>:buildings?<Buildings key={branch+building} selected={building} choose={id=>{setBuilding(id);window.scrollTo(0,0);}} floorView={page==="Floor view"}
+      {sales?<SalesDesk {...{page,rows,people,branch,user,save}} entry={<Entry {...{page,branch,people,rows,user,save}}/>} record={(row,submit)=><Record {...{row,people,rows,user,busy}} inDrawer save={submit}/>}/>:page==="Manage assignments"?<Assignments {...{records,people,user,save}} details={(row,submit)=><Record inDrawer onBuilding={buildingLink(row)} {...{row,people,rows,user,busy}} save={submit}/>}/>:buildings?<Buildings key={branch+building} selected={building} choose={id=>{setBuilding(id);window.scrollTo(0,0);}} floorView={page==="Floor view"}
         {...{rows,user,people,save,events,metrics}} record={(row,submit)=><Record key={row.id} {...{row,people,rows,user,busy}} save={submit} inDrawer/>}/>:
       (page==="Property" || page==="Assigned properties") ? <PropertyBrowser headerState={propertyPage} key={"browser-"+scope} {...{records,rows,people}}>
-        {(row,flats,units) => <fieldset key={row.id} disabled={allProperties && byId(branches,row.branch)?.enabled===false}>
-          <ListingCard row={row} units={units} link={buildingLink(row)} assignee={byId(people,row.assignee)?.name}>
+        {(row,flats,units,compare) => <fieldset key={row.id} disabled={allProperties && byId(branches,row.branch)?.enabled===false}>
+          <ListingCard compare={compare} row={row} units={units} link={buildingLink(row)} assignee={byId(people,row.assignee)?.name}>
             {(report,close)=><Record inDrawer {...{row,people,rows,user,busy}} save={async input=>{
               const saved=await save(input,report);
               if(saved)close();
@@ -400,8 +464,7 @@ export default function Workspace() {
         </fieldset>}
       </PropertyBrowser> : ((overview&&user.role!=="HR") || inventory || stages[page]) && <>
         {!overview && <input type="search" placeholder={t("Search")+" · "+t(titles[page]||page)} value={query} onChange={e=>search(e.target.value)}/>}
-        <div className="co-grid">{show.map(row=><fieldset key={row.id+row.state} disabled={allProperties&&byId(branches,row.branch)?.enabled===false}><Record onBuilding={buildingLink(row)} {...{row,people,rows,user,save,busy}}/></fieldset>)}</div>
-        {!show.length && <p>{t(overview?"No outstanding items.":"No matching records in this branch.")}</p>}
+        <Paged items={show} empty={overview?"No outstanding items.":"No matching records in this branch."}>{part=><div className="co-grid">{part.map(row=><fieldset key={row.id+row.state} disabled={allProperties&&byId(branches,row.branch)?.enabled===false}><Record onBuilding={buildingLink(row)} {...{row,people,rows,user,save,busy}}/></fieldset>)}</div>}</Paged>
       </>}
     </fieldset>
 

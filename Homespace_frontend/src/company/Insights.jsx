@@ -1,3 +1,4 @@
+import Paged from "./Paged";
 import {notices,activeNotice} from "./menuModel";
 import {useState} from "react";
 import {today} from "../../business-server/companyRules.mjs";
@@ -30,10 +31,15 @@ export function Insights({data,branch,hideDemo,metrics}) {
     amounts[month]=(amounts[month]||0)+r.cents;
   }
   const agents=people.filter(p=>p.role==="Agent"&&visible(p)&&(!scope||p.branch===scope));
-  const ranking=agents.map(p=>[p.name,won.filter(r=>r.assignee===p.id).length]).sort((a,b)=>b[1]-a[1]);
+  const wins=new Map();
+  for(const deal of won)wins.set(deal.assignee,(wins.get(deal.assignee)||0)+1);
+  const ranking=agents.map(p=>[p.name,wins.get(p.id)||0]).sort((a,b)=>b[1]-a[1]);
   async function download(){
     let result;
-    try {result=await request("export",{ids:rows.map(r=>r.id)});}
+    try {
+      result=await request("export",{ids:rows.map(r=>r.id)});
+      if(!Array.isArray(result.rows))throw new Error("Report unavailable. Refresh and try again.");
+    }
     catch(error){window.alert(error.message);return;}
     const csv=Papa.unparse(result.rows.map(r=>({Branch:branches.find(b=>b.id===r.branch)?.name,Type:r.kind,Name:r.title,Status:r.state,Created:r.created,Amount:r.cents==null?"":r.cents/100,Demo:r.demo?"Yes":"No"})),{escapeFormulae:true});
     const a=document.createElement("a");
@@ -74,8 +80,7 @@ export function Agenda({rows,page,company,people}){
     {messaging&&<div className="co-card"><p>Review a prepared draft before opening your messaging app. No messages are sent automatically.</p>
       <label>{page==="WhatsApp"?"Number with country code":"Recipient email"}<input value={recipient} onChange={e=>{set(e.target.value);confirm(false);}}/></label>
       <label className="hs-demo"><input type="checkbox" checked={consent} onChange={e=>confirm(e.target.checked)}/>Recipient consent confirmed</label></div>}
-    {!items.length&&<p>No matching items.</p>}
-    <div className="co-grid">{items.map(r=>{
+    <Paged items={items}>{part=><div className="co-grid">{part.map(r=>{
       const title=(notices[r.kind]||r.kind)+" · "+r.title;
       const text=[company.name,title,r.state,r.due,r.time,r.cents?rupees(r.cents):"",r.details].filter(Boolean).join(" · ");
       const url=page==="WhatsApp"?(/^\+?\d{8,15}$/.test(recipient)&&"https://wa.me/"+recipient.replace("+","")+"?text="+encodeURIComponent(text)):
@@ -84,6 +89,6 @@ export function Agenda({rows,page,company,people}){
         <span>{r.demo?"Demo · ":""}{r.due||r.created} {r.time} · {r.state} {people.find(p=>p.id===r.assignee)?.name}</span>
         {messaging?<><p>{text}</p>{consent&&url&&!r.demo&&<a href={url} target="_blank" rel="noreferrer">Open draft</a>}</>:r.due&&r.due<today()&&["Open","Due","Scheduled"].includes(r.state)&&<strong className="hs-out">Overdue</strong>}
       </article>;
-    })}</div>
+    })}</div>}</Paged>
   </>;
 }

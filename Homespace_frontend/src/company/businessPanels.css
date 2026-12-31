@@ -13,3 +13,9 @@
  body:has(.hs-print) *:has(.hs-print) {display:block!important;overflow:visible!important;padding:0!important;margin:0!important;width:100%!important;height:auto!important}
  .hs-print img{max-height:325px;object-fit:contain}
 }
+
+.staff-photo,.staff-files>div{display:grid;gap:10px;padding:14px;background:#f3f7fe;border-radius:12px;overflow-wrap:anywhere}
+.staff-photo img{border-radius:50%;object-fit:cover}
+.staff-photo label,.staff-photo input{min-width:0;max-width:100%}
+.staff-files>div,.staff-files>button{margin-top:10px}
+.staff-files small[data-expired=true]{color:#ab2a31}

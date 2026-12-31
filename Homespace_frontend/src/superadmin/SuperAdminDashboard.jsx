@@ -1,3 +1,4 @@
+import Brand from "../company/Brand";
 import CompanyDirectory from "./CompanyDirectory";
 import CompanySummary from "../company/CompanySummary";
 import Inventory from "./Inventory";
@@ -496,7 +497,7 @@ async function handleSaveProfile(event) {
           </button>
         </div>
         <div className="superadmin-brand">
-          <img src="/images/logo.png" alt="HomeSpace" className="superadmin-logo" />
+          <Brand/>
         </div>
 
         <div className="superadmin-menu-heading">SUPER ADMIN</div>

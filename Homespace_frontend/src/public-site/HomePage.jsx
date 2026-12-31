@@ -1,3 +1,4 @@
+import Brand from "../company/Brand";
 // React hooks used for page state, loading data, and filtering properties.
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -14,8 +15,8 @@ function HomePage() {
   const navigate = useNavigate();
   // Property data received from the Spring Boot backend.
   const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(!companyOnly);
+  const [error, setError] = useState(companyOnly ? "Public listings are not connected on this test site yet." : "");
   const [searchText, setSearchText] = useState("");
   const [propertyType, setPropertyType] = useState("");
   const [purpose, setPurpose] = useState("");
@@ -39,17 +40,11 @@ function HomePage() {
   // Load all public properties once. Filtering Buy/Rent happens in the frontend,
   // so the backend query cannot accidentally restrict rentals to PG records only.
   useEffect(() => {
-    if (companyOnly) {
-      setLoading(false);
-      setError('Public listings are not connected on this test site yet.');
-      return;
-    }
+    if (companyOnly) return;
     let active = true;
 
     async function loadProperties() {
       try {
-        setLoading(true);
-        setError("");
         const response = await fetch(`${API}/properties`);
         if (!response.ok) throw new Error("Unable to load properties.");
         const data = await response.json();
@@ -144,7 +139,7 @@ const matchesPurpose =
       <nav className="home-navbar">
         {/* Brand logo stored in the public/images folder. */}
         <Link to="/" className="home-logo">
-          <img src="/images/logo.png" alt="HomeSpace" />
+          <Brand/>
         </Link>
         <div className="home-nav-links">
           <a href="#home" onClick={resetHome}>Home</a>
@@ -381,7 +376,7 @@ const matchesPurpose =
         <div className="footer-main">
           <div className="footer-brand">
             <Link to="/" className="footer-logo" onClick={resetHome}>
-              <img src="/images/logo.png" alt="HomeSpace logo" />
+              <Brand/>
             </Link>
             <h3>Find your place. Build your future.</h3>
             <p>A simple and modern platform to discover, compare and connect for residential, commercial and land properties.</p>

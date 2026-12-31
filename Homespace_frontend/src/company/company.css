@@ -97,3 +97,8 @@
 .company-summary a {padding:10px 14px;border-radius:10px;color:#174ea0;background:#eef5ff;text-decoration:none}
 .company-summary a:hover {background:#dcecff}
 
+
+.hs-desk [data-module] button.hs-view-icon[aria-pressed] {
+  display:inline-grid;place-items:center;width:42px;height:42px;min-width:42px;
+  flex:0 0 42px;padding:0;border-radius:10px;align-self:center;
+}

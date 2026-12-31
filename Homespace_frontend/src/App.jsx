@@ -1,26 +1,26 @@
 import { lazy, Suspense } from "react";
 const CompanyPortal = lazy(() => import("./company/CompanyPortal"));
-import BusinessDemo from "./superadmin/BusinessDemo.jsx";
+const BusinessDemo=lazy(()=>import("./superadmin/BusinessDemo.jsx"));
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 // 1. PUBLIC WEBSITE PAGES
 
-import HomePage from "./public-site/HomePage";
-import AboutPage from "./public-site/AboutPage";
-import ContactPage from "./public-site/ContactPage";
-import CustomerSupportPage from "./public-site/CustomerSupportPage";
-import LocationsPage from "./public-site/LocationsPage";
-import PrivacyPolicyPage from "./public-site/PrivacyPolicyPage";
-import PropertySearchPage from "./public-site/PropertySearchPage";
-import PropertyTypesPage from "./public-site/PropertyTypesPage";
-import PropertyValuationPage from "./public-site/PropertyValuationPage";
-import TermsPage from "./public-site/TermsPage";
-import VerifiedListingsPage from "./public-site/VerifiedListingsPage";
-import PropertyDetails from "./public-site/PropertyDetails";
+const HomePage=lazy(()=>import("./public-site/HomePage"));
+const AboutPage=lazy(()=>import("./public-site/AboutPage"));
+const ContactPage=lazy(()=>import("./public-site/ContactPage"));
+const CustomerSupportPage=lazy(()=>import("./public-site/CustomerSupportPage"));
+const LocationsPage=lazy(()=>import("./public-site/LocationsPage"));
+const PrivacyPolicyPage=lazy(()=>import("./public-site/PrivacyPolicyPage"));
+const PropertySearchPage=lazy(()=>import("./public-site/PropertySearchPage"));
+const PropertyTypesPage=lazy(()=>import("./public-site/PropertyTypesPage"));
+const PropertyValuationPage=lazy(()=>import("./public-site/PropertyValuationPage"));
+const TermsPage=lazy(()=>import("./public-site/TermsPage"));
+const VerifiedListingsPage=lazy(()=>import("./public-site/VerifiedListingsPage"));
+const PropertyDetails=lazy(()=>import("./public-site/PropertyDetails"));
 
 // 2. AUTHENTICATION PAGES
 
-import Login from "./auth/Login";
-import Register from "./auth/Register";
+const Login=lazy(()=>import("./auth/Login"));
+const Register=lazy(()=>import("./auth/Register"));
 
 // 3. ROLE-BASED ROUTE PROTECTION
 
@@ -30,9 +30,9 @@ import Register from "./auth/Register";
 import ProtectedRoute from "./auth/ProtectedRoute";
 
 // 4. EXISTING DASHBOARDS
-import ManagerDashboard from "./manager/ManagerDashboard";
-import SuperAdminDashboard from "./superadmin/SuperAdminDashboard";
-import AgentDashboard from "./agent/AgentDashboard";
+const ManagerDashboard=lazy(()=>import("./manager/ManagerDashboard"));
+const SuperAdminDashboard=lazy(()=>import("./superadmin/SuperAdminDashboard"));
+const AgentDashboard=lazy(()=>import("./agent/AgentDashboard"));
 
 // AgentDashboard and CustomerDashboard will be
 // imported after we create those components.
@@ -43,6 +43,7 @@ import "./App.css";
 function App() {
   return (
     <BrowserRouter>
+      <Suspense fallback={<p role="status">Opening HomeSpace…</p>}>
       <Routes>
         {Object.entries({
           "/company/register":"apply", "/company/status":"status", "/company/login":"login", "/company/client":"client", "/company/reset":"reset",
@@ -250,6 +251,7 @@ function App() {
         />
 
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

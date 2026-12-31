@@ -1,8 +1,12 @@
+export const portalPages={
+  Customer:["My enquiries","My bookings"],Owner:["My properties","My agreements","Rental income"],
+  Tenant:["My agreements","My maintenance"]
+};
 export function belongs(person,id){
   return person.branch===id || (["Manager","Agent","Accountant"].includes(person.role)&&person.additional?.includes(id)===true);
 }
 export const controls={
-  HR:["Create employee","Review leave","Record attendance"],
+  HR:["Create employee","Review leave","Record attendance","Prepare payroll"],
   Accountant:["Export data"],
   Manager:["Create building","Change unit price","Review leave","Record attendance","Approve bookings","Create employee","Delete property","Financial reports","Manage payments","Export data"],
   Agent:["Add property","Export data"]
@@ -24,22 +28,25 @@ export const groups={
   Organization:["Branches","People","Roles & permissions","Attendance","Leave"],
   Properties:["Property","Assigned properties","Manage assignments","Assignment requests","Assignment history","Project","Unit","Floor view","Property map","Documents"],
   "Sales & CRM":["Lead","Sales pipeline","Enquiries","Follow-ups","Visit","Bookings"],
-  Clients:["Customers","Owners","Tenants","Agreements","Maintenance"],
+  Clients:[...new Set(Object.values(portalPages).flat()),"Customers","Owners","Tenants","Agreements","Maintenance"],
   Productivity:["Task","Request","Calendar","Reminders"],
   Finance:["Invoice","Expense","Payment","Accounts","Transactions","Commissions","Rent collection"],
   Marketing:["Campaigns","WhatsApp","Email marketing"],
-  Administration:["Reports","Activity","Company settings","Support"]
+  Administration:["Approvals","Security","Reports","Activity","Company settings","Support"]
 };
 export const operations={
   Leave:["Pending","HR review","Approved","Rejected"],
   Attendance:["Present","Absent","On leave"],
   Documents:["Pending","Verified"], Enquiries:["New","Contacted","Closed"],
-  Bookings:["Pending","Approved","Rejected"], Agreements:["Active","Ended"],
+  Bookings:["Pending","Approved","Rejected","Cancelled"], Agreements:["Active","Ended"],
   Maintenance:["Open","Resolved"], Reminders:["Open","Done"], Commissions:["Due","Paid"],
   Campaigns:["Draft","Active","Completed"],Support:["Open","Resolved"]
 };
 export function menusFor(user,base){
   const set=new Set([...base,"Overview","Notifications","Calendar","Support"]);
+  set.add("Security");
+  for(const name of portalPages[user.role]||[])set.add(name);
+  if(["Admin","Manager","HR"].includes(user.role))set.add("Approvals");
   if(user.role==="HR")for(const name of ["People","Leave","Attendance"])set.add(name);
   if(["Admin","Manager","Agent","Accountant"].includes(user.role)){
     for(const name of ["Analytics","Reports","Reminders","Leave","Attendance"])set.add(name);
@@ -48,6 +55,7 @@ export function menusFor(user,base){
     if(user.role==="Admin")for(const name of ["Roles & permissions","Company settings"])set.add(name);
     if(allowed(user,"Financial reports")||allowed(user,"Manage payments"))for(const name of financial)set.add(name);
     if(allowed(user,"Financial reports"))set.add("Accounts");
+    if(user.role==="Accountant"&&allowed(user,"Manage payments"))set.add("Bookings");
   }
   if(set.has("Accounts"))set.add("Transactions");
   if(["Admin","Manager","Agent"].includes(user.role)){

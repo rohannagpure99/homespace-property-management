@@ -312,7 +312,7 @@
   border-radius: 13px;
   background:
     linear-gradient(110deg, rgba(18, 38, 65, 0.58), rgba(18, 38, 65, 0.72)),
-    url("/images/city-banner.jpg") center / cover no-repeat;
+    url("../company/cityline.svg") right bottom / auto 100% no-repeat, #15517c;
   color: var(--hs-white);
   text-align: center;
 }

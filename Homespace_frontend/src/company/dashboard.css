@@ -27,7 +27,9 @@
 .hs-rail button.hs-toggle {display:none}
 .hs-body {display:grid;align-content:start;gap:22px;padding:clamp(16px,3vw,42px);width:100%;max-width:1600px;margin:auto;margin-top:0;min-width:0}
 .hs-body>* {min-width:0}
-.hs-header {background:linear-gradient(110deg,#10325d 15%,#18467cda 65%,#165e8985),url('/images/company/property-1.jpg') center 53%/cover;color:white;border-radius:22px;padding:clamp(20px,3.5vw,48px);gap:20px;box-shadow:0 8px 24px #092c5412}
+.hs-header {background:linear-gradient(100deg,#102b50 5%,#113965e8 31%,transparent 76%),
+  url('./cityline.svg') right bottom / auto 98% no-repeat,
+  linear-gradient(115deg,#102b50,#15508a 65%,#087782);color:white;border-radius:22px;padding:clamp(20px,3.5vw,48px);gap:20px;box-shadow:0 8px 24px #092c5412}
 .hs-header .co-eyebrow {color:#a9e7f2}
 .hs-header h1 {margin-top:8px}
 .hs-header .co-actions {display:flex;flex:0 1 auto;align-items:center;flex-wrap:wrap}

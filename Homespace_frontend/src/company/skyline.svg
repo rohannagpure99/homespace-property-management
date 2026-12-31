@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 110" fill="none">
+ <defs>
+  <pattern id="windows" width="12" height="13" patternUnits="userSpaceOnUse"><path d="M3 3h4v6H3z" fill="#549dd8" opacity=".4"/></pattern>
+ </defs>
+ <circle cx="226" cy="62" r="50" fill="#cbf2ee"/>
+ <path fill="#d9e9fc" d="M0 110V94h36V77h26v17h33V50h31v35h30V28h48v66h47V61h33V40h36v70Z"/>
+ <g stroke="#70a7de" stroke-width="1.5" stroke-linejoin="round">
+  <path fill="#eff7ff" d="M45 110V86l35-21 35 21v24M115 110V44l45-14 17 8v72M160 30v80M188 110V18l54-14 23 10v96M242 4v106"/>
+  <path fill="url(#windows)" stroke="none" d="M120 48l35-11v73h-35zM193 22l44-11v99h-44z"/>
+  <path fill="#f5fcff" d="M142 110V91l44-25 45 25v19M232 110V77l38-21 39 21v33"/>
+  <path d="M36 89l44-27 34 21M134 93l52-30 48 28M225 78l45-25 47 25M73 110V91h14v19m90 0V91h17v19m64 0V85h21v25M12 109h308"/>
+ </g>
+</svg>

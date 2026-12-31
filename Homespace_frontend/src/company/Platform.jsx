@@ -12,7 +12,10 @@ export default function Platform() {
   const [revision,reload]=useState(0);
   useEffect(()=>{
     let live=true;
-    request("platform").then(value=>{if(live)setData(value);}).catch(err=>{if(live)setError(err.message);});
+    request("platform").then(value=>{
+      if(!Array.isArray(value?.companies)||!Array.isArray(value.events)||!Number.isFinite(value.revenue))throw new Error("Company list unavailable. Please refresh.");
+      if(live)setData(value);
+    }).catch(err=>{if(live){setData(null);setError(err.message);}});
     return ()=>{live=false;};
   },[revision]);
   async function review(e,org) {

@@ -1,8 +1,9 @@
+import {clientRecords} from "./clientRecords.mjs";
 import {waitingForManager,allowed,belongs,leaveDays,leaveDefaults} from "./companyPolicy.mjs";
 import {extension} from "./companyExtensions.mjs";
 import {database} from "./database.mjs";
 import {randomUUID,randomBytes,createHash} from "node:crypto";
-import {applyAction,canRead,emailOf,field,outsiders,plans,roles,validate} from "./companyRules.mjs";
+import {today,applyAction,canRead,emailOf,field,outsiders,plans,roles,validate} from "./companyRules.mjs";
 
 const hash=s=>createHash("sha256").update(s).digest("hex");
 const key=()=>randomBytes(32).toString("base64url");
@@ -24,6 +25,9 @@ export function companies(path) {
     CREATE TABLE IF NOT EXISTS member_logins (
       company TEXT REFERENCES companies(id) ON DELETE CASCADE, member TEXT, lastLogin INTEGER,
       PRIMARY KEY(company,member)
+    );
+    CREATE TABLE IF NOT EXISTS recovery_points (
+      id TEXT PRIMARY KEY, company TEXT REFERENCES companies(id), created INTEGER, label TEXT, payload TEXT
     );
     CREATE TABLE IF NOT EXISTS sessions (
       digest TEXT PRIMARY KEY,company TEXT REFERENCES companies(id),member TEXT,expires INTEGER
@@ -168,7 +172,13 @@ export function companies(path) {
     const admin=user.role==="Admin";
     const branches=data.branches.filter(b=>admin || (belongs(user,b.id)&&b.enabled!==false));
     validate(branches.length,"No active branches. Contact your administrator.");
-    const rows=data.rows.filter(row=>branches.some(b=>b.id===row.branch)&&canRead(user,row));
+    const owners=new Set(data.people.filter(p=>p.role==="Admin").map(p=>p.id));
+    const rows=data.rows.filter(row=>
+      !(row.kind==="Attendance"&&owners.has(row.employee))&&
+      !(row.kind==="Leave"&&owners.has(row.assignee))&&branches.some(b=>b.id===row.branch)&&canRead(user,row));
+    if(!allowed(user,"Manage payments")&&!allowed(user,"Financial reports"))for(const row of rows){
+      if(["Payment","Bookings"].includes(row.kind)){delete row.reference;delete row.transfers;}
+    }
     for(const row of rows)if(row.kind==="Unit"&&row.hold&&!admin&&user.role!=="Manager"&&row.hold.by!==user.id){
       if(user.role==="Agent")row.hold={pending:true};
       else delete row.hold;
@@ -194,12 +204,79 @@ export function companies(path) {
     // Leave belongs to an employee, even after a branch transfer.
     const leaveUsed={};
     for(const r of data.rows){
-      if(r.kind!=="Leave"||r.state!=="Approved"||r.assignee!==user.id||!Object.hasOwn(leaveDefaults,r.leaveType))continue;
+      if(admin||r.kind!=="Leave"||r.state!=="Approved"||r.assignee!==user.id||!Object.hasOwn(leaveDefaults,r.leaveType))continue;
       const year=leaveUsed[r.start.slice(0,4)]??={};
       year[r.leaveType]=(year[r.leaveType]||0)+leaveDays(r);
     }
-    return {company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
+    return {clientDesk:clientRecords(data,user),company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
+      roster:(data.roster||[]).filter(s=>branches.some(b=>b.id===s.branch)&&(admin||user.role==="HR"||s.employee===user.id)),
+      slips:(data.slips||[]).filter(s=>admin||(s.pending?allowed(user,"Prepare payroll")&&s.preparedBy===user.id&&belongs(user,s.branch):s.employee===user.id)),
+      staffDocuments:(data.staffDocuments||[]).filter(d=>admin||(user.role==="HR"&&d.employee!==user.id&&
+        branches.some(b=>b.id===d.branch)&&people.some(p=>p.id===d.employee&&belongs(p,d.branch)))),
       user,branches,people,rows,activity:admin?data.activity.slice(0,100):[],invoices};
+  }
+  function security(session,input={}){
+    return tx(()=>{
+      const {org,user,data}=auth(session);
+      const admin=user.role==="Admin";
+      const active=()=>db.prepare("SELECT member,digest,expires FROM sessions WHERE company=? AND expires>?").all(org.id,Date.now())
+        .filter(s=>admin||s.member===user.id);
+      const identify=s=>hash(org.id+":"+s.digest);
+      const points=()=>admin?db.prepare("SELECT id,label,created FROM recovery_points WHERE company=? ORDER BY created DESC").all(org.id):[];
+      const keys=["rows","attachments","staffDocuments","roster","slips"];
+      const capture=label=>{
+        const payload=JSON.stringify(Object.fromEntries(keys.map(k=>[k,data[k]])));
+        db.prepare("INSERT INTO recovery_points VALUES(?,?,?,?,?)").run(randomUUID(),org.id,Date.now(),label,payload);
+        for(const point of points().slice(10))db.prepare("DELETE FROM recovery_points WHERE company=? AND id=?").run(org.id,point.id);
+      };
+      if(input.op){
+        validate(input.version===org.version,"Refresh before making changes.",409);
+        let action;
+        if(input.op==="revoke"){
+          const target=active().find(s=>identify(s)===input.id);
+          validate(target&&target.digest!==hash(session));
+          db.prepare("DELETE FROM sessions WHERE company=? AND digest=?").run(org.id,target.digest);
+          action="Revoked session for "+(data.people.find(p=>p.id===target.member)?.name||"employee");
+        }else{
+          validate(admin&&current(org)&&!user.readOnly);
+          if(input.op==="snapshot"){
+            capture(field(input.label,"snapshot name",60));
+            action="Created recovery point";
+          }else{
+            validate(input.op==="restore"&&input.confirm===org.name,"Enter the company name exactly.",400);
+            const found=db.prepare("SELECT payload FROM recovery_points WHERE id=? AND company=?").get(input.id,org.id);
+            validate(found);
+            const snapshot=JSON.parse(found.payload);
+            capture("Before restore");
+            for(const k of keys)data[k]=snapshot[k]??(k==="attachments"?{}:[]);
+            action="Restored operational records from "+input.id;
+          }
+        }
+        data.activity.unshift({id:randomUUID(),branch:user.branch||data.branches[0].id,actor:user.email,time:new Date().toISOString(),action});
+        persist(org,data);
+      }
+      return {points:points(),sessions:active().map(s=>({id:identify(s),name:data.people.find(p=>p.id===s.member)?.name||"Member",expires:Number(s.expires),current:s.digest===hash(session)}))};
+    });
+  }
+  function generateRent(session){
+    const {org,data,user}=auth(session);
+    if(!current(org)||!allowed(user,"Manage payments")||user.readOnly)return;
+    const now=today(),month=now.slice(0,7);
+    let added=false;
+    for(const lease of data.rows.filter(r=>r.kind==="Agreements"&&r.autoRent&&r.state==="Active"&&r.start<=now&&now<=r.due&&canRead(user,r))){
+      if(!data.branches.some(b=>b.id===lease.branch&&b.enabled!==false))continue;
+      const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate();
+      const due=month+"-"+String(Math.min(last,+lease.start.slice(-2))).padStart(2,"0");
+      if(due>now||data.rows.some(r=>r.kind==="Invoice"&&r.agreement===lease.id&&r.due.startsWith(month)))continue;
+      extension(data,user,{action:"rent",id:lease.id,branch:lease.branch,due},randomUUID);
+      added=true;
+    }
+    if(added)persist(org,data);
+  }
+  function documentFile(session,id){
+    const {rows,staffDocuments}=view(session);
+    validate(staffDocuments.some(d=>d.id===id&&d.attached)||rows.some(r=>r.kind==="Documents"&&r.id===id&&r.attached));
+    return {pdf:auth(session).data.attachments[id]};
   }
   function exportRows(session,ids) {
     const {user,rows}=view(session);
@@ -292,6 +369,6 @@ export function companies(path) {
       if(result.changes) db.prepare("UPDATE companies SET subscription=?,paidUntil=max(paidUntil,?) WHERE id=?").run(subscription,expires,id);
     });
   }
-  return {db,tx,register,status,review,platform,redeem,auth,view,exportRows,mutate,loginLink,credit,find,
+  return {db,tx,persist,register,status,review,platform,redeem,auth,view,security,generateRent,documentFile,exportRows,mutate,loginLink,credit,find,
     logout:session=>db.prepare("DELETE FROM sessions WHERE digest=?").run(hash(session))};
 }
