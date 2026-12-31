@@ -3,7 +3,7 @@ export const portalPages={
   Tenant:["My agreements","My maintenance"]
 };
 export function belongs(person,id){
-  return person.branch===id || (["Manager","Agent","Accountant"].includes(person.role)&&person.additional?.includes(id)===true);
+  return person.branch===id || (["Manager","Agent","Team Leader","Telecaller","Accountant"].includes(person.role)&&person.additional?.includes(id)===true);
 }
 export const controls={
   HR:["Create employee","Review leave","Record attendance","Prepare payroll"],
@@ -27,7 +27,7 @@ export const groups={
   Dashboard:["Overview","Analytics","Notifications"],
   Organization:["Branches","People","Roles & permissions","Attendance","Leave"],
   Properties:["Property","Assigned properties","Manage assignments","Assignment requests","Assignment history","Project","Unit","Floor view","Property map","Documents"],
-  "Sales & CRM":["Lead","Sales pipeline","Enquiries","Follow-ups","Visit","Bookings"],
+  "Sales & CRM":["Calling desk","Teams & targets","Call history","Sales performance","Lead","Sales pipeline","Enquiries","Follow-ups","Visit","Bookings"],
   Clients:[...new Set(Object.values(portalPages).flat()),"Customers","Owners","Tenants","Agreements","Maintenance"],
   Productivity:["Task","Request","Calendar","Reminders"],
   Finance:["Invoice","Expense","Payment","Accounts","Transactions","Commissions","Rent collection"],
@@ -45,6 +45,11 @@ export const operations={
 export function menusFor(user,base){
   const set=new Set([...base,"Overview","Notifications","Calendar","Support"]);
   set.add("Security");
+  if(["Admin","Manager","Team Leader","Telecaller","Agent"].includes(user.role)){
+    for(const key of ["Calling desk","Call history","Sales performance"])set.add(key);
+    if(["Admin","Manager","Team Leader"].includes(user.role))set.add("Teams & targets");
+    if(["Team Leader","Telecaller"].includes(user.role)){set.add("Attendance");set.add("Leave");set.add("Task");}
+  }
   for(const name of portalPages[user.role]||[])set.add(name);
   if(["Admin","Manager","HR"].includes(user.role))set.add("Approvals");
   if(user.role==="HR")for(const name of ["People","Leave","Attendance"])set.add(name);

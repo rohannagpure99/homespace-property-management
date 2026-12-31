@@ -6,7 +6,7 @@ import {
   Bell, ChevronDown, Search, ShieldCheck, CalendarCheck, MapPinned, FolderOpen,
   ClipboardList, MessageSquare, BookMarked, UserRound, ContactRound, UsersRound,
   ScrollText, Wrench, Banknote, Percent, HandCoins, Megaphone, Send, Settings, LifeBuoy,
-  ChartPie, X, BriefcaseBusiness, PanelLeftClose, PanelLeftOpen
+  PhoneCall,History,Target,ChartPie, X, BriefcaseBusiness, PanelLeftClose, PanelLeftOpen
 } from "lucide-react";
 import {label} from "./menuModel";
 
@@ -14,6 +14,7 @@ import {useText} from "./language";
 import "./navigation.css";
 
 const icons = {
+  "Calling desk":PhoneCall,"Call history":History,"Teams & targets":Target,"Sales performance":ChartColumn,
   "My enquiries":MessageSquare,"My bookings":BookMarked,"My properties":House,
   "My agreements":ScrollText,"Rental income":HandCoins,"My maintenance":Wrench,
   Overview:LayoutDashboard, Analytics:ChartPie, Branches:MapPin, People:Users,

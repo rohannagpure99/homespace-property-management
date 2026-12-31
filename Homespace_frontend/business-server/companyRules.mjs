@@ -2,7 +2,7 @@ import {allowed,financial,belongs} from "./companyPolicy.mjs";
 export const plans = {
   Starter: {price:999, seats:5}, Professional:{price:2999,seats:20}, Business:{price:5999,seats:50}
 };
-export const roles=["HR","Manager","Agent","Accountant","Customer","Owner","Tenant"];
+export const roles=["Team Leader","Telecaller","HR","Manager","Agent","Accountant","Customer","Owner","Tenant"];
 export const outsiders=["Customer","Owner","Tenant"];
 export const stages={
   Lead:["New","Contacted","Interested","Viewing","Negotiation","Booking","Agreement","Won","Lost"],
@@ -16,7 +16,7 @@ export const abilities={
   Admin:Object.keys(stages).filter(k=>k!=="Payment"),
   Manager:["Property","Lead","Task","Visit","Project","Unit","Request"],
   Agent:["Lead","Task","Visit","Request"], Accountant:["Invoice","Expense"],
-  Customer:["Request"],Owner:["Request"],Tenant:["Request"]
+  "Team Leader":[],Telecaller:[],Customer:["Request"],Owner:["Request"],Tenant:["Request"]
 };
 export function validate(value,message="Access denied.",status=403) {
   if(!value) throw Object.assign(new Error(message),{status});
@@ -36,9 +36,10 @@ export function today(now=Date.now()) {
 export function canRead(user,row) {
   if(user.role==="Admin") return true;
   if(!belongs(user,row.branch)) return false;
+  if(["Team Leader","Telecaller"].includes(user.role)&&!["Leave","Attendance","Support"].includes(row.kind))return row.kind==="Property"||(["Lead","Task","Visit"].includes(row.kind)&&row.assignee===user.id);
   if(user.role==="HR")return ["Attendance","Leave"].includes(row.kind)||(row.kind==="Support"&&row.assignee===user.id);
   if(row.kind==="Attendance")return row.employee===user.id||user.role==="Manager";
-  if(row.kind==="Leave")return row.assignee===user.id||(user.role==="Manager"&&(row.supervisor?row.supervisor===user.id:row.requesterRole==="Agent"));
+  if(row.kind==="Leave")return row.assignee===user.id||(user.role==="Manager"&&(row.supervisor?row.supervisor===user.id:["Agent","Team Leader","Telecaller"].includes(row.requesterRole)));
   if(row.kind==="Support")return user.role==="Manager"||row.assignee===user.id;
   if(outsiders.includes(user.role)) {
     return ["Request","Visit","Unit","Invoice","Payment"].includes(row.kind) &&
@@ -178,6 +179,7 @@ export function applyAction(data,actor,input,uid) {
       }
     }
     if(kind==="Lead") {
+      if(["Lost","Won"].includes(next)){active.callback="";active.visitRequested=false;}
       if(next==="Lost") active.reason=field(input.reason,"loss reason",300);
       else delete active.reason;
       for(const task of rows.filter(r=>r.lead===active.id && r.state==="Open")) {
@@ -204,12 +206,14 @@ export function applyAction(data,actor,input,uid) {
   if(input.action==="assign") {
     validate(active && canAssign(actor,active));
     const worker=person(input.assignee);
-    validate(worker && belongs(worker,active.branch) && ["Agent","Manager"].includes(worker.role),"Choose branch staff.",400);
+    validate(worker && belongs(worker,active.branch) && (active.kind==="Lead"?["Agent","Manager","Team Leader","Telecaller"]:["Agent","Manager"]).includes(worker.role),"Choose branch staff.",400);
     if(["Project","Property"].includes(active.kind)){
       (active.assignments??=[]).unshift({time:new Date().toISOString(),by:actor.name,to:worker.name});
       for(const r of rows.filter(r=>r.kind==="Assignment requests"&&r.property===active.id&&r.state==="Pending"))r.state=r.assignee===worker.id?"Approved":"Declined";
     }
     if(active.kind==="Visit"&&active.state==="Scheduled")validate(!rows.some(r=>r.id!==active.id&&r.kind==="Visit"&&r.state==="Scheduled"&&r.assignee===worker.id&&r.time===active.time&&r.due===active.due),"Staff member has another visit at this time.",409);
+    if(active.kind==="Lead"&&active.assignee!==worker.id)
+      (active.transfers??=[]).unshift({from:active.assignee,to:worker.id,by:actor.name,time:new Date().toISOString()});
     active.assignee=worker.id;
     rows.filter(r=>r.lead===active.id).forEach(r=>{r.assignee=worker.id;});
     log("Assigned to "+worker.name,active.id);
@@ -260,7 +264,7 @@ export function applyAction(data,actor,input,uid) {
     row.assignee=actor.role==="Agent"?actor.id:outsiders.includes(actor.role)?"":input.assignee || agents[0]?.id || "";
     if(row.assignee) {
       const worker=person(row.assignee);
-      validate(worker && ["Manager","Agent"].includes(worker.role) && belongs(worker,branch),"Select active branch staff.",400);
+      validate(worker && (kind==="Lead"?["Manager","Agent","Team Leader","Telecaller"]:["Manager","Agent"]).includes(worker.role) && belongs(worker,branch),"Select active branch staff.",400);
     }
   }
   if(kind==="Lead") {
@@ -305,6 +309,7 @@ export function applyAction(data,actor,input,uid) {
   if(kind==="Visit"&&row.crmLead){
     const lead=rows.find(r=>r.id===row.crmLead);
     if(!row.demo||lead.demo){
+      lead.visitRequested=false;
       if(["New","Contacted","Interested"].includes(lead.state)){
         lead.state="Viewing";
         log("Lead → Site visit",lead.id);

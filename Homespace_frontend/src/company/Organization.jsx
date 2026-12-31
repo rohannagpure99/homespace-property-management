@@ -72,7 +72,7 @@ export function FormButton({label,title,save,build,children,primary,drawer,submi
 export function Invite({jobs,office,people,user,save,clientRole,mail}){
   const t=useText();
   if(!allowed(user,"Create employee")||office.enabled===false||(clientRole&&user.role!=="Admin"))return null;
-  const roles=user.role==="Manager"?["Agent"]:["Manager","Agent","Accountant",...(user.role==="Admin"?["HR"]:[]),...(user.role==="Admin"&&user.id===people[0]?.id?["Admin"]:[])];
+  const roles=user.role==="Manager"?["Agent"]:["Manager","Agent","Team Leader","Telecaller","Accountant",...(user.role==="Admin"?["HR"]:[]),...(user.role==="Admin"&&user.id===people[0]?.id?["Admin"]:[])];
   const managers=people.filter(p=>belongs(p,office.id)&&p.enabled&&p.role==="Manager");
   return <FormButton label={clientRole?"Add "+clientRole:"Add Employee"} drawer primary icon={<UserPlus size={16}/>}
     steps={clientRole?null:["Contact details","Employment","Territory and sales"]}
@@ -117,7 +117,7 @@ export function BranchForm({defaultState,office,people,user,save}){
 }
 
 export function Membership({person,branches,save}){
-  if(!person.branch||person.demo||!["Agent","Manager","Accountant"].includes(person.role))return null;
+  if(!person.branch||person.demo||!["Agent","Manager","Team Leader","Telecaller","Accountant"].includes(person.role))return null;
   const active=branches.filter(b=>b.enabled!==false);
   return <FormButton label="Branch access" title={"Branch access · "+person.name} save={save}
     build={({branch},form)=>({action:"membership",id:person.id,branch,additional:form.getAll("additional")})}>
@@ -173,7 +173,7 @@ export function Offices({offices,defaultState,jobs,branches,data,user,people,sav
 
 const standardJobs={
   Management:["Director","General Manager"],Legal:["Legal Advisor"],"Property Management":["Property Manager"],"Customer Support":["Support Executive"],
-  Sales:["Sales Executive","Sales Manager","Property Advisor","Real Estate Agent"],
+  Sales:["Team Leader","Telecaller","Sales Executive","Sales Manager","Property Advisor","Real Estate Agent"],
   Leasing:["Leasing Agent","Leasing Manager"],
   Operations:["Branch Manager","Operations Executive","Site Coordinator"],
   Finance:["Accountant","Finance Manager"],
@@ -198,7 +198,7 @@ function JobFields({jobs=[]}){
 
 export function Review({user,person:p,save,mail}){
   if(!p.onboarding||!["Admin","HR"].includes(user.role))return null;
-  const canReview=!user.readOnly&&(user.role==="Admin"||["Manager","Agent","Accountant"].includes(p.role));
+  const canReview=!user.readOnly&&(user.role==="Admin"||["Manager","Agent","Team Leader","Telecaller","Accountant"].includes(p.role));
   function review(decision){
     if(window.confirm((decision==="approve"?"Approve access for ":"Reject registration for ")+p.name+"?"))
       save({action:"reviewStaff",decision,id:p.id,delivery:mail?"email":"manual"});

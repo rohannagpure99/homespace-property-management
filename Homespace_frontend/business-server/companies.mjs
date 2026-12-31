@@ -1,3 +1,4 @@
+import {callingAction,callingView} from "./calling.mjs";
 import {clientRecords} from "./clientRecords.mjs";
 import {waitingForManager,allowed,belongs,leaveDays,leaveDefaults} from "./companyPolicy.mjs";
 import {extension} from "./companyExtensions.mjs";
@@ -208,12 +209,19 @@ export function companies(path) {
       const year=leaveUsed[r.start.slice(0,4)]??={};
       year[r.leaveType]=(year[r.leaveType]||0)+leaveDays(r);
     }
-    return {clientDesk:clientRecords(data,user),company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
+    return {calling:callingView(data,user),clientDesk:clientRecords(data,user),company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
       roster:(data.roster||[]).filter(s=>branches.some(b=>b.id===s.branch)&&(admin||user.role==="HR"||s.employee===user.id)),
       slips:(data.slips||[]).filter(s=>admin||(s.pending?allowed(user,"Prepare payroll")&&s.preparedBy===user.id&&belongs(user,s.branch):s.employee===user.id)),
       staffDocuments:(data.staffDocuments||[]).filter(d=>admin||(user.role==="HR"&&d.employee!==user.id&&
         branches.some(b=>b.id===d.branch)&&people.some(p=>p.id===d.employee&&belongs(p,d.branch)))),
-      user,branches,people,rows,activity:admin?data.activity.slice(0,100):[],invoices};
+      user,branches,people,rows:["Telecaller","Team Leader"].includes(user.role)?rows.map(row=>{
+        if(row.kind==="Property"){
+          const {id,title,kind,branch,state,location,city,cents,type,demo}=row;
+          return {id,title,kind,branch,state,location,city,cents,type,demo};
+        }
+        if(row.kind==="Lead")return {...row,contact:undefined};
+        return row;
+      }):rows,activity:admin?data.activity.slice(0,100):[],invoices};
   }
   function security(session,input={}){
     return tx(()=>{
@@ -223,7 +231,7 @@ export function companies(path) {
         .filter(s=>admin||s.member===user.id);
       const identify=s=>hash(org.id+":"+s.digest);
       const points=()=>admin?db.prepare("SELECT id,label,created FROM recovery_points WHERE company=? ORDER BY created DESC").all(org.id):[];
-      const keys=["rows","attachments","staffDocuments","roster","slips"];
+      const keys=["salesTeams","calls","rows","attachments","staffDocuments","roster","slips"];
       const capture=label=>{
         const payload=JSON.stringify(Object.fromEntries(keys.map(k=>[k,data[k]])));
         db.prepare("INSERT INTO recovery_points VALUES(?,?,?,?,?)").run(randomUUID(),org.id,Date.now(),label,payload);
@@ -301,7 +309,7 @@ export function companies(path) {
       if(input.action==="reviewStaff"){
         const member=data.people.find(p=>p.id===input.id);
         validate(member?.onboarding==="Awaiting approval"&&!user.readOnly&&member.id!==user.id);
-        validate(user.role==="Admin"||(user.role==="HR"&&belongs(user,member.branch)&&["Manager","Agent","Accountant"].includes(member.role)));
+        validate(user.role==="Admin"||(user.role==="HR"&&belongs(user,member.branch)&&["Manager","Agent","Accountant","Team Leader","Telecaller"].includes(member.role)));
         validate(["approve","reject"].includes(input.decision));
         member.enabled=input.decision==="approve";
         member.onboarding=member.enabled?"Approved":"Rejected";
@@ -311,7 +319,7 @@ export function companies(path) {
         if(member.enabled)result=input.passwordOnly ? {activated:true,email:member.email,company:org.name} : {...issueAfterReview(member),company:org.name};
         else result.message="Invitation rejected. Access remains disabled.";
         function issueAfterReview(person){return {token:link(org.id,person.id),email:person.email};}
-      }else if(extension(data,user,input,randomUUID)) { /* Saved below in the same transaction. */ }
+      }else if(callingAction(data,user,input,randomUUID)||extension(data,user,input,randomUUID)) { /* Saved below in the same transaction. */ }
       else if(input.action==="importProperties") {
         validate(["Admin","Manager"].includes(user.role) && !user.readOnly);
         validate(Array.isArray(input.items) && input.items.length>0 && input.items.length<=250,"Import 1 to 250 properties.",400);
@@ -321,7 +329,7 @@ export function companies(path) {
         }
         result.message=input.items.length+" properties imported.";
       } else if(input.action==="invite") {
-        validate((user.role==="Admin" || (allowed(user,"Create employee") && (input.role==="Agent"||(user.role==="HR"&&["Manager","Accountant"].includes(input.role))) && belongs(user,input.branch))) && (roles.includes(input.role) || (input.role==="Admin" && user.id===data.people[0].id)) && data.branches.some(b=>b.id===input.branch));
+        validate((user.role==="Admin" || (allowed(user,"Create employee") && (input.role==="Agent"||(user.role==="HR"&&["Manager","Accountant","Team Leader","Telecaller"].includes(input.role))) && belongs(user,input.branch))) && (roles.includes(input.role) || (input.role==="Admin" && user.id===data.people[0].id)) && data.branches.some(b=>b.id===input.branch));
         const email=emailOf(input.email);
         validate(!data.people.some(p=>p.email===email),"Member already exists. Use a fresh invite link.",409);
         if(!outsiders.includes(input.role)) validate(data.people.filter(p=>!p.demo && !outsiders.includes(p.role)).length<plans[org.plan].seats,"Plan seat limit reached.",409);
@@ -338,7 +346,7 @@ export function companies(path) {
         data.activity.unshift({id:randomUUID(),actor:user.email,action:"Invited "+member.name,time:new Date().toISOString()});
         result={verify:!!member.onboarding,token:link(org.id,member.id),email,company:org.name};
       } else if(input.action==="resend") {
-        validate(user.role==="HR"&&data.people.some(p=>p.id===input.id&&belongs(user,p.branch)&&p.onboarding==="Verify email"&&["Manager","Agent","Accountant"].includes(p.role)) || user.role==="Admin" && (user.id===data.people[0].id || !data.people.some(p=>p.id===input.id && p.role==="Admin")));
+        validate(user.role==="HR"&&data.people.some(p=>p.id===input.id&&belongs(user,p.branch)&&p.onboarding==="Verify email"&&["Manager","Agent","Accountant","Team Leader","Telecaller"].includes(p.role)) || user.role==="Admin" && (user.id===data.people[0].id || !data.people.some(p=>p.id===input.id && p.role==="Admin")));
         result=issue(org.id,input.id);
       } else {
         applyAction(data,user,input,randomUUID);

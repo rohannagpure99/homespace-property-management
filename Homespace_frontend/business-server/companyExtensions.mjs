@@ -107,7 +107,7 @@ export function extension(data,user,input,uid,newStaff=null){
     log("Updated annual leave policy");return true;
   }
   if(action==="membership"){
-    validate(admin&&member&&["Manager","Agent","Accountant"].includes(member.role)&&!member.demo);
+    validate(admin&&member&&["Manager","Agent","Accountant","Team Leader","Telecaller"].includes(member.role)&&!member.demo);
     validate(Array.isArray(input.additional));
     const ids=new Set([input.branch,...input.additional]);
     for(const key of ids)validate(data.branches.some(b=>b.id===key&&b.enabled!==false),"Choose active branches.",400);
@@ -339,7 +339,7 @@ export function extension(data,user,input,uid,newStaff=null){
     record.start=date(input.start);validate(record.start<=record.due,"Check agreement dates.",400);
     record.deposit=Math.round(number(input.deposit)*100);
   }
-  if(kind==="Attendance")person("employee",["Manager","Agent","Accountant","HR"]);
+  if(kind==="Attendance")person("employee",["Manager","Agent","Accountant","HR","Team Leader","Telecaller"]);
   if(kind==="Commissions")person("employee",["Manager","Agent","Accountant"]);
   if(kind==="Attendance"){
     validate(record.due<=today()&&(!input.state||["Present","Absent"].includes(input.state)),"Use today or a previous day.",400);
