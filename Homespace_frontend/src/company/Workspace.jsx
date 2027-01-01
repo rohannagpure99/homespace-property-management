@@ -1,3 +1,5 @@
+import Workplace from "./Operations";
+import HRDesk from "./HRDesk";
 import CallingDesk from "./CallingDesk";
 import ClientDesk from "./ClientDesk";
 import {Preferences,ReminderDesk,CampaignSummary} from "./MarketingHub";
@@ -111,7 +113,7 @@ function Entry({regionName="",page,branch,people,rows,user,save}) {
 
       {["Property","Unit","Lead","Invoice","Expense"].includes(page) &&
         <label>{t(page==="Lead"?"Budget":"Amount")} (₹)<input name="amount" type="number" min="0.01" step="0.01" required={page!=="Lead"}/></label>}
-      {page==="Invoice"&&<label>Tax rate on amount (%)<input type="number" min="0" max="100" name="taxRate" step="0.01" defaultValue="0"/></label>}
+      {page==="Invoice"&&<><label>GST rate on taxable value (%)<input type="number" min="0" max="100" name="taxRate" step="0.01" defaultValue="0"/></label><label>GST treatment<select name="taxScope"><option value="unknown">Unclassified / no tax</option><option value="local">Intra-state · CGST + SGST</option><option value="inter">Inter-state · IGST</option></select></label></>}
     </div>
 
   </FormButton>;
@@ -145,7 +147,7 @@ function Record({inDrawer=false,onBuilding,row,people,rows,save,busy,user,childr
       {[row.type,row.location,row.location?.toLowerCase().includes(row.city?.toLowerCase())?null:row.city,t(row.priority),t(row.source),row.contact,row.kind!=="Project"&&assigned?.name,byId(people,row.client)?.name,row.due,row.time,row.reason].filter(Boolean)
         .map((value,index)=><span key={index}>{value}</span>)}
     </div>
-    {row.taxCents>0&&<small>Before tax {rupees(row.cents-row.taxCents)} · Tax ({row.taxRate}%) {rupees(row.taxCents)}</small>}
+    {row.taxCents>0&&<small>Before tax {rupees(row.cents-row.taxCents)} · {row.taxScope==="local"?"CGST + SGST":row.taxScope==="inter"?"IGST":"Tax"} ({row.taxRate}%) {rupees(row.taxCents)}</small>}
     {row.cents!=null && <strong>{rupees(row.cents)}</strong>}
     {children}{(row.legacy||row.kind==="Property")&&<details className="listing-section"><summary>Property specifications</summary><dl className="listing-specs">
       {Object.entries(row.kind==="Property"?{...row.legacy,property_name:row.title,property_type:row.type||row.legacy?.property_type,address:row.location||row.legacy?.address,city:row.city||row.legacy?.city,state:row.region||row.legacy?.state}:row.legacy)
@@ -270,6 +272,8 @@ export default function Workspace() {
   const allOwners=page==="Owners"&&allCities;
   const scope=branchPage?directoryScope:allProperties||allOwners?"all":branch;
   const rows=data.rows.filter(r=>(allProperties||r.branch===branch) && matchesState(r) && (!hideDemo || !r.demo));
+  const meetings=(data.operations||[]).filter(r=>r.branch===branch&&r.kind==="Office"&&r.type==="Meeting").map(r=>({...r,kind:"Meeting",time:r.hour,state:"Scheduled"}));
+  const agendaRows=rows.concat(meetings);
   const branchPeople=people.filter(p=>belongs(p,branch) || (!p.branch && p.role==="Admin" && branch===branches[0].id));
   const events=activity.filter(item=>{
     const ref=byId(data.rows,item.ref);
@@ -341,7 +345,7 @@ export default function Workspace() {
         }}>
           {(branchPage||items.includes("Property"))&&<option value="all">{t("All branches")}</option>}
           {choices.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select>
-        <Alerts count={rows.filter(r=>r.branch===branch && activeNotice(r)).length} {...{go,page}}/><Chatbot key={[account,branch,language,hideDemo,data.version].join("-")} inline t={t} welcome={answerFor("",rows,t)} answer={text=>answerFor(text,rows,t)}/><button disabled={busy} aria-busy={busy} onClick={refresh}>{t("Refresh")}</button>
+        <Alerts count={agendaRows.filter(r=>r.branch===branch && activeNotice(r)).length} {...{go,page}}/><Chatbot key={[account,branch,language,hideDemo,data.version].join("-")} inline t={t} welcome={answerFor("",rows,t)} answer={text=>answerFor(text,rows,t)}/><button disabled={busy} aria-busy={busy} onClick={refresh}>{t("Refresh")}</button>
         <Account {...{user,office,language,switchLanguage,hideDemo,setHideDemo}} logout={async()=>{try{await request("logout");navigate("/company/login",{replace:true});}catch(err){setError(err.message);}}}/>
       </div>
     </div>
@@ -387,7 +391,7 @@ export default function Workspace() {
     {!branchPage&&!allProperties&&!allOwners&&office.enabled===false&&<aside className="co-notice">This branch is inactive. Manage access under Branches.</aside>}
     <fieldset key={(buildings?"units":page)+scope+region} className="co-enter" data-module={page} disabled={!company.current||busy||(!allProperties&&!allOwners&&office.enabled===false&&!["Branches","People"].includes(page))}>
       {portalPages[user.role]?.includes(page)&&<ClientDesk key={page+branch} {...{page,user,branch,save}} rows={(data.clientDesk||[]).filter(r=>!hideDemo||!r.demo)}/>}
-      {(["Calling desk","Teams & targets","Sales performance","Call history"].includes(page)||overview&&["Team Leader","Telecaller"].includes(user.role))&&
+      {(["Calling campaigns","Leaderboard","Escalations","Daily reports","Calling desk","Teams & targets","Sales performance","Call history"].includes(page)||overview&&["Team Leader","Telecaller"].includes(user.role))&&
         <CallingDesk key={[page,branch,hideDemo].join("-")} {...{page,branch,user,save,rows,hideDemo,go}} data={data.calling?.find(x=>x.branch===branch)}/>}
       {page==="Campaigns"&&<CampaignSummary rows={rows}/>}
       {["WhatsApp","Email marketing"].includes(page)&&user.role==="Admin"&&<ReminderDesk key={branch+page} {...{branch,page,refresh}}/>}
@@ -397,7 +401,9 @@ export default function Workspace() {
       {page==="Payment"&&allowed(user,"Manage payments")&&<Statement key={branch} {...{rows,save}}/>}
       {overview&&outsiders.includes(user.role)&&rows.filter(r=>r.client===user.id&&((r.kind==="Visit"&&r.state==="Scheduled"&&r.due>=today())||(r.kind==="Invoice"&&r.state==="Due"))&&Date.parse(r.due)-Date.parse(today())<=3*86400000).map(r=>
         <div className="co-card wf-line" key={r.id}><span>{r.kind==="Visit"?"Upcoming visit":r.due<today()?"Payment overdue":"Payment due"} · {r.title}<small>{r.due} {r.time} {r.cents!=null&&rupees(r.cents)}</small></span><button onClick={()=>go(r.kind)}>View {r.kind.toLowerCase()}s</button></div>)}
-      {page==="Attendance"&&<StaffDesk key={branch} {...{data,branch,save}} people={branchPeople}/>}
+      {["Field work","Team room","Inspections","Possession","Financial overview","Service desk"].includes(page)&&<Workplace key={"ops"+page+branch+hideDemo} {...{page,branch,data,rows,hideDemo,save,refresh}} people={branchPeople}/>}
+      {["Recruitment","Letters","Hierarchy","Appraisals","Exits"].includes(page)&&<HRDesk key={page+branch} {...{data,branch,office,page,go,mail,save}} people={branchPeople.filter(p=>!p.demo)}/>}
+      {["Attendance","Payroll"].includes(page)&&<StaffDesk payroll={page==="Payroll"} key={page+branch} {...{data,branch,save}} people={branchPeople}/>}
       {page==="Invoice"&&outstanding.length>0&&<details className="co-card staff-report"><summary>Outstanding by customer · {outstanding.length} invoices</summary>
         <div><table><thead><tr><th>Customer</th><th>Not overdue</th><th>1–30 days late</th><th>31+ days late</th></tr></thead>
           <tbody>{[...new Set(outstanding.map(r=>r.client))].map(id=>{
@@ -413,10 +419,10 @@ export default function Workspace() {
       {!sales&&<Operations {...{page,rows,branch,user,save,company,office}} people={branchPeople.filter(p=>!hideDemo||!p.demo)}/>}
       {page==="Property map"&&<PropertyMap properties={group("Property")}/>}
       {page==="Sales pipeline"&&<Pipeline {...{rows,save,user,people}}/>}
-      {["Calendar","Notifications","Follow-ups","WhatsApp","Email marketing"].includes(page)&&<Agenda {...{page,rows,company,people}}/>}
+      {["Calendar","Notifications","Follow-ups","WhatsApp","Email marketing"].includes(page)&&<Agenda rows={agendaRows} {...{page,company,people}}/>}
       {["Analytics","Reports"].includes(page)&&<Insights {...{data,branch,hideDemo,metrics}}/>}
       {allProperties&&allowed(user,"Add property")&&<small>{t("Choose a city to add or import properties.")}</small>}
-      {!sales && !buildings && !overview && !allProperties && <Entry regionName={region===missingState?"":states.get(region)||office.state||""} key={page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
+      {!sales && !buildings && !overview && !allProperties && <Entry regionName={region===missingState?"":states.get(region)||office.state||""} key={"entry-"+page+branch} {...{page,branch,people,rows,user,mail,save,busy}}/>}
       {page==="Property" && (user.role!=="Agent"||allowed(user,"Export data")) && <PropertyTransfer canExport={allowed(user,"Export data")} key={"transfer-"+scope} rows={group("Property")} branch={scope} editable={!allProperties&&!user.readOnly&&user.role!=="Agent"} save={save}/>}
       {page==="Branches"&&<>
         <Offices offices={offices} defaultState={states.get(region)} jobs={company.jobs} branches={scope==="all"?choices:choices.filter(b=>b.id===scope)}

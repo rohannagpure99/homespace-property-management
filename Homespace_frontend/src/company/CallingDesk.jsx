@@ -1,3 +1,6 @@
+import LocalBrief from "./LocalBrief";
+import {Timer,CallTools} from "./CallTools";
+import SalesWork,{CampaignButton} from "./SalesWork";
 import {useState,useEffect} from "react";
 import {Phone,PhoneCall,Users,History,ChartColumn,Clock3,Target,ArrowRight} from "lucide-react";
 import Papa from "papaparse";
@@ -68,11 +71,18 @@ function CallForm({lead,staff,properties,calls,manage,user}){
   const matches=properties.filter(p=>!!p.demo===!!lead.demo).map(p=>({...p,score:
     Number(!!lead.location&&[p.city,p.location].some(v=>v&&lead.location.toLowerCase().includes(v.toLowerCase())))+
     Number(!!lead.cents&&p.cents>0&&p.cents<=lead.cents)})).sort((a,b)=>b.score-a.score);
+  const candidates=matches.filter(p=>p.state==="Available").slice(0,5).map(p=>({title:p.title,city:p.city,area:p.location,price:rupees(p.cents)}));
   const last=calls.filter(c=>c.lead===lead.id).slice(0,3);
   return <>
     <div className="dial-profile"><div><strong>{lead.priority} · {lead.location||"Location pending"}</strong>
       <small>{lead.cents?rupees(lead.cents):"Budget pending"} · {lead.state}</small></div>
       {lead.number?<a className="dial-link" href={"tel:"+lead.number}><Phone size={16}/> Call {mask(lead.number)}</a>:<b>Demo · dialling off</b>}</div>
+    <details><summary>Sales assistant · local AI</summary>
+      <LocalBrief label="Suggest next steps" task="Suggest a follow-up question for this real estate lead." facts={{stage:lead.state,priority:lead.priority,last:last.map(c=>c.outcome)}}/>
+      {!!candidates.length&&<LocalBrief label="Recommend properties" task="Recommend up to two suitable available properties. Explain any budget or location gaps." facts={{budget:lead.cents?rupees(lead.cents):null,location:lead.location,candidates}}/>}
+    </details>
+    <Timer/>
+    {lead.escalation&&<p className="co-notice">{lead.escalation.by} · {lead.escalation.note}</p>}
     <small>Use your device dialler. Record the outcome manually after the call. Times are in IST.</small>
     <div className="co-fields">
       <label>Call outcome<select name="outcome" required value={outcome} onChange={e=>{change(e.target.value);book(false);}}><option value="">Select outcome</option>{outcomes.map(o=><option key={o}>{o}</option>)}</select></label>
@@ -100,6 +110,9 @@ export default function CallingDesk({data,...props}){
 
 function Desk({page,branch,user,data,save,hideDemo,rows,go}){
   const t=useText();
+  const [campaignId,setCampaign]=useState("");
+  const campaigns=data.campaigns.filter(c=>!c.closed&&c.start<=today()&&c.end>=today());
+  const campaign=campaigns.find(c=>c.id===campaignId);
   const [query,search]=useState("");
   const [filter,filterBy]=useState("");
   const [person,select]=useState("");
@@ -125,7 +138,7 @@ function Desk({page,branch,user,data,save,hideDemo,rows,go}){
   const due=r=>r.callback&&r.callback<=now;
   const eligible=r=>!!(r.demo||r.number);
   const matches=(...words)=>words.join(" ").toLowerCase().includes(query.trim().toLowerCase());
-  const queue=leads.filter(r=>(!person||r.assignee===person)&&matches(r.title,r.location,name(r.assignee),r.number)&&
+  const queue=leads.filter(r=>(!campaign||campaign.ids.includes(r.id))&&(!person||r.assignee===person)&&matches(r.title,r.location,name(r.assignee),r.number)&&
     (!filter||(filter==="Due"?due(r):filter==="Callbacks"?r.callback:filter==="Visits"?r.visitRequested:r.priority===filter)))
     .sort((a,b)=>Number(!!due(b))-Number(!!due(a))||String(a.callback||a.due).localeCompare(String(b.callback||b.due)));
   const attempted=new Set(daily.map(c=>c.lead));
@@ -167,6 +180,7 @@ function Desk({page,branch,user,data,save,hideDemo,rows,go}){
     {!hideDemo&&(teams.some(t=>t.demo)||leads.some(r=>r.demo)||calls.some(c=>c.demo))&&<aside className="co-notice">Includes demo activity. Practice calls never dial. Turn off “Show demo records” for live totals.</aside>}
     <div className="dial-stats">{[["Open leads",leads.length],["Calls today",daily.length],["Connected",daily.filter(c=>connected.includes(c.outcome)).length],["Callbacks due",leads.filter(due).length]].map(([k,v])=><article key={k}><small>{t(k)}</small><strong>{v}</strong></article>)}</div>
     {desk&&teams.filter(team=>team.members.includes(user.id)).map(team=><div key={team.id} className="dial-tools"><Target size={18}/><strong>{team.name}</strong> · Daily target <progress max={team.target} value={daily.length}/> {daily.length} / {team.target}</div>)}
+    <SalesWork {...{data,user,page,branch,staff,manage,save,go,leads,calls,due,launch,editable,name,now,hideDemo}}/>
     {page==="Teams & targets"&&<>
       <div className="dial-tools"><h3>Branch teams · {teams.length}</h3>{data.manager&&editable&&<button className="co-primary" onClick={()=>launch("saveTeam")}>+ New team</button>}</div>
       {!liveTeams.length&&<p className="co-card">Invite a Team Leader and at least one Telecaller or Agent, then create a team.</p>}
@@ -191,23 +205,29 @@ function Desk({page,branch,user,data,save,hideDemo,rows,go}){
         <input type="search" aria-label="Search calls" value={query} onChange={e=>search(e.target.value)} placeholder="Search customer or staff"/>
         {manage&&<select aria-label="Employee" value={person} onChange={e=>select(e.target.value)}><option value="">All staff</option><Options items={staff}/></select>}
         {desk&&<select aria-label="Call queue" value={filter} onChange={e=>filterBy(e.target.value)}><option value="">All open leads</option><option value="Due">Callbacks due</option><option value="Callbacks">All callbacks</option><option value="Visits">Visit requests</option>{["Hot","Warm","Cold"].map(p=><option key={p}>{p}</option>)}</select>}
+        {desk&&!!campaigns.length&&<select aria-label="Calling campaign" value={campaign?.id||""} onChange={e=>{setCampaign(e.target.value);pick([]);}}><option value="">All campaigns</option><Options items={campaigns}/></select>}
         {desk&&editable&&<button className="co-primary" disabled={!next.length} onClick={()=>launch("recordCall",next[0])}><Phone size={16}/> Call next</button>}
       </div>
+      {desk&&campaign&&<p className="co-notice">{campaign.name} · {campaign.script}</p>}
       {desk&&manage&&editable&&<div className="dial-tools">
+        {!!picked.length&&<CampaignButton branch={branch} picked={picked} save={async (...args)=>{const ok=await save(...args);if(ok)pick([]);return ok;}}/>}
+        <button onClick={()=>go("Calling campaigns")}>Campaigns</button>
         <button disabled={!picked.length||!liveTeams.length} onClick={()=>launch("routeLeads")}>Distribute ({picked.length})</button>
-        <button onClick={()=>pick(picked.length?[]:queue.filter(r=>!r.demo).slice(0,100).map(r=>r.id))}>{picked.length?"Clear selection":"Select up to 100"}</button>
+        <button onClick={()=>pick(picked.length?[]:queue.filter(r=>!r.demo&&r.number).slice(0,100).map(r=>r.id))}>{picked.length?"Clear selection":"Select up to 100"}</button>
         {data.manager&&<button disabled={!liveTeams.length} onClick={()=>launch("importLeads")}>Import CSV</button>}
         {!liveTeams.length&&data.manager&&<button onClick={()=>go("Teams & targets")}>Create a team to distribute leads <ArrowRight size={14}/></button>}
       </div>}
       {desk&&<><small>Due callbacks come first. Call next skips future callbacks and leads already called today. Device dialler · times in IST.</small>
         <Paged items={queue} empty="No open leads match this queue.">{part=><div className="dial-list">{part.map(r=><div className="dial-row" key={r.id}>
-          <div>{manage&&editable&&!r.demo&&<input type="checkbox" aria-label={"Select "+r.title} checked={picked.includes(r.id)} disabled={picked.length>=100&&!picked.includes(r.id)} onChange={e=>pick(e.target.checked?[...picked,r.id]:picked.filter(id=>id!==r.id))}/>}<span><strong>{r.title}</strong><small>{r.demo?"Demo":mask(r.number)||"No phone"} · {r.location||r.source}</small></span></div>
+          <div>{manage&&editable&&!r.demo&&r.number&&<input type="checkbox" aria-label={"Select "+r.title} checked={picked.includes(r.id)} disabled={picked.length>=100&&!picked.includes(r.id)} onChange={e=>pick(e.target.checked?[...picked,r.id]:picked.filter(id=>id!==r.id))}/>}<span><strong>{r.title}</strong><small>{r.demo?"Demo":mask(r.number)||"No phone"} · {r.location||r.source}</small></span></div>
           <span><b data-heat={r.priority}>{r.priority}</b><small>{r.visitRequested?"Visit requested":r.state}</small></span>
           <span>{name(r.assignee)}<small className={due(r)?"dial-due":""}><Clock3 size={13}/> {dateTime(r.callback)||r.due}</small></span>
           <button disabled={!editable||!eligible(r)} onClick={()=>launch("recordCall",r)}><Phone size={15}/> {r.demo?"Practice":"Call"}</button>
         </div>)}</div>}</Paged></>}
+      {historyPage&&<small>On-device AI drafts use call notes only. The timer is manual. No audio is recorded.</small>}
       {historyPage&&<Paged items={history} empty="No calls recorded yet.">{part=><div className="dial-list">{part.map(c=><article className="dial-event" key={c.id}>
         <strong>{c.title} · {c.outcome}</strong><small>{c.author} · {stamp(c.time)} IST {c.demo&&"· Demo"}</small><p>{c.note}</p>{c.callback&&<small>Callback · {dateTime(c.callback)}</small>}
+        <CallTools call={c}/>
       </article>)}</div>}</Paged>}
     </>}
     {dialog&&<FormDialog key={active?.id||action} title={call?active.title:setup?active?"Edit team":"New team":importing?"Import leads":"Distribute leads"} close={close} error={error}>

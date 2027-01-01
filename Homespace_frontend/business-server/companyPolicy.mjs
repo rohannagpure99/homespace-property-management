@@ -25,12 +25,12 @@ export function allowed(user,key){
 export const financial=["Invoice","Payment","Expense","Commissions","Rent collection"];
 export const groups={
   Dashboard:["Overview","Analytics","Notifications"],
-  Organization:["Branches","People","Roles & permissions","Attendance","Leave"],
-  Properties:["Property","Assigned properties","Manage assignments","Assignment requests","Assignment history","Project","Unit","Floor view","Property map","Documents"],
-  "Sales & CRM":["Calling desk","Teams & targets","Call history","Sales performance","Lead","Sales pipeline","Enquiries","Follow-ups","Visit","Bookings"],
+  Organization:["Hierarchy","Recruitment","Letters","Appraisals","Payroll","Exits","Branches","People","Roles & permissions","Attendance","Leave"],
+  Properties:["Inspections","Possession","Property","Assigned properties","Manage assignments","Assignment requests","Assignment history","Project","Unit","Floor view","Property map","Documents"],
+  "Sales & CRM":["Calling campaigns","Leaderboard","Escalations","Daily reports","Calling desk","Teams & targets","Call history","Sales performance","Lead","Sales pipeline","Enquiries","Follow-ups","Visit","Bookings"],
   Clients:[...new Set(Object.values(portalPages).flat()),"Customers","Owners","Tenants","Agreements","Maintenance"],
-  Productivity:["Task","Request","Calendar","Reminders"],
-  Finance:["Invoice","Expense","Payment","Accounts","Transactions","Commissions","Rent collection"],
+  Productivity:["Field work","Team room","Service desk","Task","Request","Calendar","Reminders"],
+  Finance:["Financial overview","Invoice","Expense","Payment","Accounts","Transactions","Commissions","Rent collection"],
   Marketing:["Campaigns","WhatsApp","Email marketing"],
   Administration:["Approvals","Security","Reports","Activity","Company settings","Support"]
 };
@@ -45,8 +45,17 @@ export const operations={
 export function menusFor(user,base){
   const set=new Set([...base,"Overview","Notifications","Calendar","Support"]);
   set.add("Security");
+  if(["Admin","Manager"].includes(user.role))for(const menu of ["Inspections","Possession","Service desk"])set.add(menu);
+  if(["Customer","Owner","Tenant"].includes(user.role))set.add("Service desk");
+  else {set.add("Field work");set.add("Team room");}
+  if(allowed(user,"Financial reports"))set.add("Financial overview");
+  if(["Admin","Manager","HR"].includes(user.role))set.add("Hierarchy");
+  if(user.role==="Admin"||user.role==="HR"&&allowed(user,"Create employee")){set.add("Recruitment");set.add("Letters");}
+  if(["Admin","Manager","HR","Accountant","Team Leader","Telecaller","Agent"].includes(user.role)){
+    set.add("Payroll");set.add("Appraisals");set.add("Exits");
+  }
   if(["Admin","Manager","Team Leader","Telecaller","Agent"].includes(user.role)){
-    for(const key of ["Calling desk","Call history","Sales performance"])set.add(key);
+    for(const key of ["Calling campaigns","Leaderboard","Escalations","Daily reports","Calling desk","Call history","Sales performance"])set.add(key);
     if(["Admin","Manager","Team Leader"].includes(user.role))set.add("Teams & targets");
     if(["Team Leader","Telecaller"].includes(user.role)){set.add("Attendance");set.add("Leave");set.add("Task");}
   }

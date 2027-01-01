@@ -90,7 +90,7 @@ export function RecordTools({row:r,user,save,canEdit}){
     }}>
       <Fields defaults={{...r,price:r.cents/100}} schema={[["price","Price (₹)","number",true],["video","Video","url"],["tour","360° tour","url"],["floorPlan","Floor plan","url"],["nearby","Schools, hospitals & transport"],["lat","Latitude"],["lon","Longitude"]]}/>
       <label>Photos · one HTTPS URL per line (up to 8)<textarea name="photos" defaultValue={r.photos?.join("\n")}/></label>
-      <label className="hs-demo"><input type="checkbox" name="verified" defaultChecked={r.verified}/>Verified</label>
+      {user.role==="Admin"&&<label className="hs-demo"><input type="checkbox" name="verified" defaultChecked={r.verified}/>Verified</label>}
       <div className="listing-save"><button className="co-primary">Save listing</button>
       {allowed(user,"Delete property")&&<button type="button" onClick={()=>window.confirm("Delete "+r.title+"?")&&save({action:"removeProperty",id:r.id})}>Delete property</button>}</div>
     </form>}

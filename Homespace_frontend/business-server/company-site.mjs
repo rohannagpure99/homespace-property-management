@@ -40,6 +40,11 @@ const handleBusiness=business && workspace(business,env.COMPANY_ORIGIN);
 const api=companyApi(store,{production:!preview});
 const port=Number(env.PORT||4178);
 const server=createServer((req,res)=>{
+  const started=Date.now();
+  res.once("finish",()=>{
+    const elapsed=Date.now()-started;
+    if(res.statusCode>=500||elapsed>2500)console.warn(JSON.stringify({event:"request-health",status:res.statusCode,elapsed,at:new Date().toISOString()}));
+  });
   res.setHeader("X-Content-Type-Options","nosniff");
   res.setHeader("X-Frame-Options","DENY");
   res.setHeader("Referrer-Policy","no-referrer");

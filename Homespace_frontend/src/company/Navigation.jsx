@@ -14,6 +14,9 @@ import {useText} from "./language";
 import "./navigation.css";
 
 const icons = {
+  "Field work":MapPinned,"Team room":MessageSquare,Inspections:ClipboardList,Possession:KeyRound,"Financial overview":Wallet,"Service desk":LifeBuoy,
+  "Calling campaigns":Megaphone,Leaderboard:ChartColumn,Escalations:Bell,"Daily reports":ClipboardList,
+  Hierarchy:UsersRound,Recruitment:BriefcaseBusiness,Letters:ScrollText,Appraisals:Target,Payroll:Banknote,Exits:ClipboardList,
   "Calling desk":PhoneCall,"Call history":History,"Teams & targets":Target,"Sales performance":ChartColumn,
   "My enquiries":MessageSquare,"My bookings":BookMarked,"My properties":House,
   "My agreements":ScrollText,"Rental income":HandCoins,"My maintenance":Wrench,

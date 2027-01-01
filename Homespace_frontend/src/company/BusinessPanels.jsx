@@ -55,7 +55,7 @@ export function Operations({page,rows,people,branch,user,save,company,office}){
   if(!operations[base])return null;
   const schema=[["title","Name or reference","text",true],["details","Description / contact"],["due",base==="Agreements"?"Lease expiry / move-out":base==="Documents"?"Expiry / review date":"Date","date",true]];
   if(["Bookings","Agreements","Maintenance"].includes(base))schema.push(["property","Property",rows.filter(r=>r.kind==="Property"),true]);
-  if(base==="Commissions")schema.push(["employee","Employee",staff.filter(p=>["Manager","Agent","Accountant"].includes(p.role)),true]);
+  if(base==="Commissions")schema.push(["employee","Employee",staff.filter(p=>["Manager","Agent","Accountant","Team Leader","Telecaller"].includes(p.role)),true]);
   if(["Commissions","Bookings","Agreements"].includes(base))schema.push(["amount",base==="Agreements"?"Monthly rent ₹":"Amount ₹","number",true]);
 
   if(base==="Documents")schema.push(["property","Linked property (optional)",rows.filter(r=>r.kind==="Property"&&r.branch===branch)],["unit","Linked flat (optional)",rows.filter(r=>r.kind==="Unit"&&r.branch===branch).map(u=>({id:u.id,title:[rows.find(p=>p.id===u.project)?.title,u.tower,u.title].join(" · ")}))],["url","Private document link (HTTPS)","url"]);
@@ -89,7 +89,7 @@ export function Operations({page,rows,people,branch,user,save,company,office}){
       {r.url&&<a href={r.url} target="_blank" rel="noreferrer">Open document</a>}
       {rent?r.state==="Active"&&allowed(user,"Manage payments")&&!user.readOnly&&<form className="co-stack" onSubmit={e=>{e.preventDefault();save({action:"rent",id:r.id,...values(e)});}}>
         <label>Rent due date<input type="date" name="due" min={r.start} max={r.due} required/></label><button>Generate rent invoice</button>
-      </form>:edit&&!r.movedIn&&(base!=="Bookings"||allowed(user,"Approve bookings"))&&(base!=="Support"||["Manager","Admin"].includes(user.role))&&
+      </form>:edit&&!r.movedIn&&(base!=="Commissions"||r.approvedBy&&r.state==="Due")&&(base!=="Bookings"||allowed(user,"Approve bookings"))&&(base!=="Support"||["Manager","Admin"].includes(user.role))&&
         <select aria-label={"Status for "+r.title} value={r.state} onChange={e=>save({action:"transition",id:r.id,state:e.target.value})}>
           {operations[base].map(state=><option key={state} value={state}>{t(state)}</option>)}
         </select>}

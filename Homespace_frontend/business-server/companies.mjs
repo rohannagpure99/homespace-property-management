@@ -1,3 +1,8 @@
+import {postBook,guardPeriods} from "./books.mjs";
+import {reconcile} from "./bank.mjs";
+import {adjust} from "./finance.mjs";
+import {operate,operationsView} from "./operations.mjs";
+import {hrAction,hrView} from "./hr.mjs";
 import {callingAction,callingView} from "./calling.mjs";
 import {clientRecords} from "./clientRecords.mjs";
 import {waitingForManager,allowed,belongs,leaveDays,leaveDefaults} from "./companyPolicy.mjs";
@@ -164,6 +169,7 @@ export function companies(path) {
     return {org,data,user};
   }
   function persist(org,data) {
+    guardPeriods(org,data);
     const result=db.prepare("UPDATE companies SET records=?,version=version+1 WHERE id=? AND version=?").run(JSON.stringify(data),org.id,org.version);
     validate(result.changes===1,"Refresh to load recent changes.",409);
   }
@@ -178,8 +184,11 @@ export function companies(path) {
       !(row.kind==="Attendance"&&owners.has(row.employee))&&
       !(row.kind==="Leave"&&owners.has(row.assignee))&&branches.some(b=>b.id===row.branch)&&canRead(user,row));
     if(!allowed(user,"Manage payments")&&!allowed(user,"Financial reports"))for(const row of rows){
-      if(["Payment","Bookings"].includes(row.kind)){delete row.reference;delete row.transfers;}
+      if(["Payment","Bookings"].includes(row.kind)){delete row.reference;delete row.transfers;delete row.allocations;}
     }
+    if(!allowed(user,"Manage payments"))for(const row of rows)if(row.kind==="Payment")delete row.allocations;
+    if(!allowed(user,"Manage payments"))for(const row of rows)delete row.settlement;
+    for(const row of rows)if(row.kind==="Visit"&&!admin&&user.role!=="Manager"&&row.assignee!==user.id)delete row.fieldLocation;
     for(const row of rows)if(row.kind==="Unit"&&row.hold&&!admin&&user.role!=="Manager"&&row.hold.by!==user.id){
       if(user.role==="Agent")row.hold={pending:true};
       else delete row.hold;
@@ -189,7 +198,7 @@ export function companies(path) {
     }
     const people=data.people.filter(p=>admin || p.id===user.id ||
       (!outsiders.includes(user.role) && branches.some(b=>belongs(p,b.id)) &&
-        ((user.role==="HR"&&!outsiders.includes(p.role)) || user.role==="Manager" || (user.role==="Accountant" && outsiders.includes(p.role)) ||
+        ((user.role==="HR"&&!outsiders.includes(p.role)) || user.role==="Manager" || (user.role==="Accountant" && (outsiders.includes(p.role)||["Agent","Manager","Team Leader","Telecaller"].includes(p.role))) ||
           (user.role==="Agent" && p.role==="Customer")))).map(p=>admin ? p : {reportingManager:p.profile?.manager,onboarding:p.onboarding,...(user.role==="HR"?{email:p.email,profile:p.profile}:{}),id:p.id,name:p.name,role:p.role,branch:branches.find(b=>belongs(p,b.id))?.id,additional:branches.filter(b=>belongs(p,b.id)).map(b=>b.id),joined:p.joined,enabled:p.enabled,demo:p.demo});
     const logins=new Map(db.prepare("SELECT member,lastLogin FROM member_logins WHERE company=?").all(org.id).map(r=>[r.member,r.lastLogin]));
     user.lastLogin=logins.get(user.id);
@@ -209,7 +218,7 @@ export function companies(path) {
       const year=leaveUsed[r.start.slice(0,4)]??={};
       year[r.leaveType]=(year[r.leaveType]||0)+leaveDays(r);
     }
-    return {calling:callingView(data,user),clientDesk:clientRecords(data,user),company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
+    return {operations:operationsView(data,user),hr:hrView(data,user),calling:callingView(data,user),clientDesk:clientRecords(data,user),company:{id:org.id,name:org.name,leaveUsed,jobs:data.jobs||[],leavePolicy:data.leavePolicy,settings:data.settings||{},plan:org.plan,trialEnd:org.trialEnd,paidUntil:org.paidUntil,current:current(org)},version:org.version,
       roster:(data.roster||[]).filter(s=>branches.some(b=>b.id===s.branch)&&(admin||user.role==="HR"||s.employee===user.id)),
       slips:(data.slips||[]).filter(s=>admin||(s.pending?allowed(user,"Prepare payroll")&&s.preparedBy===user.id&&belongs(user,s.branch):s.employee===user.id)),
       staffDocuments:(data.staffDocuments||[]).filter(d=>admin||(user.role==="HR"&&d.employee!==user.id&&
@@ -231,9 +240,9 @@ export function companies(path) {
         .filter(s=>admin||s.member===user.id);
       const identify=s=>hash(org.id+":"+s.digest);
       const points=()=>admin?db.prepare("SELECT id,label,created FROM recovery_points WHERE company=? ORDER BY created DESC").all(org.id):[];
-      const keys=["salesTeams","calls","rows","attachments","staffDocuments","roster","slips"];
+      const keys=["journal","operations","dailyReports","salesGoals","callCampaigns","salesTeams","calls","rows","attachments","staffDocuments","roster","slips"];
       const capture=label=>{
-        const payload=JSON.stringify(Object.fromEntries(keys.map(k=>[k,data[k]])));
+        const payload=JSON.stringify({format:2,...Object.fromEntries(keys.map(k=>[k,data[k]??(k==="attachments"?{}:[])]))});
         db.prepare("INSERT INTO recovery_points VALUES(?,?,?,?,?)").run(randomUUID(),org.id,Date.now(),label,payload);
         for(const point of points().slice(10))db.prepare("DELETE FROM recovery_points WHERE company=? AND id=?").run(org.id,point.id);
       };
@@ -256,7 +265,12 @@ export function companies(path) {
             validate(found);
             const snapshot=JSON.parse(found.payload);
             capture("Before restore");
-            for(const k of keys)data[k]=snapshot[k]??(k==="attachments"?{}:[]);
+            for(const k of keys){
+              if(!(k in snapshot)&&(!snapshot.format||k==="journal"))continue;
+              const value=snapshot[k];
+              validate(k==="attachments"?value&&typeof value==="object"&&!Array.isArray(value):Array.isArray(value),"Invalid recovery point.",409);
+              data[k]=value;
+            }
             action="Restored operational records from "+input.id;
           }
         }
@@ -272,6 +286,7 @@ export function companies(path) {
     const now=today(),month=now.slice(0,7);
     let added=false;
     for(const lease of data.rows.filter(r=>r.kind==="Agreements"&&r.autoRent&&r.state==="Active"&&r.start<=now&&now<=r.due&&canRead(user,r))){
+      if(!lease.demo&&data.closedPeriods?.[lease.branch]>=month)continue;
       if(!data.branches.some(b=>b.id===lease.branch&&b.enabled!==false))continue;
       const last=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate();
       const due=month+"-"+String(Math.min(last,+lease.start.slice(-2))).padStart(2,"0");
@@ -319,7 +334,10 @@ export function companies(path) {
         if(member.enabled)result=input.passwordOnly ? {activated:true,email:member.email,company:org.name} : {...issueAfterReview(member),company:org.name};
         else result.message="Invitation rejected. Access remains disabled.";
         function issueAfterReview(person){return {token:link(org.id,person.id),email:person.email};}
-      }else if(callingAction(data,user,input,randomUUID)||extension(data,user,input,randomUUID)) { /* Saved below in the same transaction. */ }
+      }else if(postBook(data,user,input,randomUUID)||reconcile(data,user,input,randomUUID)||adjust(data,user,input,randomUUID)||operate(data,user,input,randomUUID)||hrAction(data,user,input,randomUUID,member=>{
+        db.prepare("DELETE FROM sessions WHERE company=? AND member=?").run(org.id,member);
+        db.prepare("DELETE FROM links WHERE company=? AND member=?").run(org.id,member);
+      })||callingAction(data,user,input,randomUUID)||extension(data,user,input,randomUUID)) { /* Saved below in the same transaction. */ }
       else if(input.action==="importProperties") {
         validate(["Admin","Manager"].includes(user.role) && !user.readOnly);
         validate(Array.isArray(input.items) && input.items.length>0 && input.items.length<=250,"Import 1 to 250 properties.",400);
@@ -337,6 +355,12 @@ export function companies(path) {
         if(!outsiders.includes(member.role)){
           member.enabled=false;
           member.onboarding="Verify email";
+        }
+        if(input.candidate){
+          const candidate=data.hr?.find(r=>r.kind==="candidate"&&r.branch===input.branch&&r.id===input.candidate&&r.state==="Appointed"&&r.email===email);
+          validate(candidate&&["Admin","HR"].includes(user.role)&&!outsiders.includes(member.role)&&member.role!=="Admin");
+          candidate.state="Invited";
+          candidate.history.unshift({time:new Date().toISOString(),by:user.name,state:"Invited"});
         }
         data.people.push(member);
         if(!outsiders.includes(member.role)){

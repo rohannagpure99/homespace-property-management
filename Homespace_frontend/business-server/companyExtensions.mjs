@@ -1,3 +1,5 @@
+import {contactKey} from "./companyRules.mjs";
+import {fieldModes,gps} from "./operations.mjs";
 import {submitClient} from "./clientRecords.mjs";
 import {work} from "./workflows.mjs";
 import {waitingForManager,leaveDefaults,leaveDays,workModes,belongs,allowed,controls,operations,menusFor} from "./companyPolicy.mjs";
@@ -196,7 +198,7 @@ export function extension(data,user,input,uid,newStaff=null){
       const visit=mode==="Site visit"?data.rows.find(r=>r.kind==="Visit"&&r.id===input.visit&&r.branch===branch&&r.due===due&&canRead(user,r)&&!["Cancelled","Completed"].includes(r.state)):null;
       validate(mode!=="Site visit"||visit,"Select a scheduled visit for today.",400);
       validate(!shift,"Attendance already exists today.",409);
-      data.rows.unshift({id:uid(),branch,kind:"Attendance",title:user.name,created:due,due,employee:user.id,state:"Present",checkIn:time,mode,visit:visit?.id,late:!!office.opens&&local>office.opens});
+      data.rows.unshift({id:uid(),branch,kind:"Attendance",title:user.name,created:due,due,employee:user.id,state:"Present",checkIn:time,mode,fieldLocation:fieldModes.includes(mode)?gps(input):undefined,visit:visit?.id,late:!!office.opens&&local>office.opens});
     }else{
       validate(shift?.checkIn&&!shift.checkOut&&shift.branch===branch,"Check your clock-in branch.",409);
       if(input.direction==="break"&&!shift.breakStart)shift.breakStart=time;
@@ -232,14 +234,14 @@ export function extension(data,user,input,uid,newStaff=null){
       data.rows.splice(data.rows.indexOf(row),1);log("Removed "+row.title);return true;
     }
     const cents=Math.round(number(input.price,0.01)*100);
-    if((input.verified==="on")!==!!row.verified){
+    if(admin&&(input.verified==="on")!==!!row.verified){
       row.reviewedBy=user.name;
       row.reviewedOn=today();
     }
     if(cents!==row.cents)(row.history??=[]).unshift({from:row.cents,to:cents,date:today()});
     Object.assign(row,{cents,photos:String(input.photos||"").split("\n").filter(Boolean).slice(0,8).map(url),
       video:url(input.video),tour:url(input.tour),floorPlan:url(input.floorPlan),nearby:optional(input.nearby,500),
-      verified:input.verified==="on",lat:input.lat?number(input.lat,-90,90):null,lon:input.lon?number(input.lon,-180,180):null});
+      verified:admin?input.verified==="on":!!row.verified,lat:input.lat?number(input.lat,-90,90):null,lon:input.lon?number(input.lon,-180,180):null});
     log("Updated listing "+row.title);return true;
   }
   if(action==="rent"){
@@ -257,6 +259,10 @@ export function extension(data,user,input,uid,newStaff=null){
   if(type==="Commissions")validate(allowed(user,"Manage payments"));
   if(action==="transition"){
     validate(row && operations[type].includes(input.state));
+    if(type==="Commissions"){
+      validate(row.state==="Due"&&input.state==="Paid"&&row.approvedBy,"Obtain commission approval before payment.",409);
+      row.paidOn=today();
+    }
     if(type==="Enquiries")validate(!row.convertedTo,"Already converted to a lead.",409);
     if(type==="Agreements")validate(!row.movedIn,"Use the move-out form to end an occupied lease.",409);
     if(type==="Bookings"){
@@ -320,7 +326,7 @@ export function extension(data,user,input,uid,newStaff=null){
   if(kind==="Enquiries"){
     record.contact=field(input.contact,"phone or email");
     validate(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(record.contact)||/^\+?\d{7,15}$/.test(record.contact.replace(/[ ()-]/g,"")),"Enter a valid phone number or email.",400);
-    const normalize=v=>String(v||"").includes("@")?v.toLowerCase():String(v||"").replace(/[ ()-]/g,"");
+    const normalize=contactKey;
     validate(!data.rows.some(r=>r.branch===branch&&r.kind==="Enquiries"&&r.state!=="Closed"&&normalize(r.contact)===normalize(record.contact)),"An open enquiry already exists for this contact.",409);
     if(input.source)record.source=field(input.source,"source");
     if(input.property){
@@ -340,7 +346,7 @@ export function extension(data,user,input,uid,newStaff=null){
     record.deposit=Math.round(number(input.deposit)*100);
   }
   if(kind==="Attendance")person("employee",["Manager","Agent","Accountant","HR","Team Leader","Telecaller"]);
-  if(kind==="Commissions")person("employee",["Manager","Agent","Accountant"]);
+  if(kind==="Commissions")person("employee",["Manager","Agent","Accountant","Telecaller","Team Leader"]);
   if(kind==="Attendance"){
     validate(record.due<=today()&&(!input.state||["Present","Absent"].includes(input.state)),"Use today or a previous day.",400);
     record.state=input.state||"Present";

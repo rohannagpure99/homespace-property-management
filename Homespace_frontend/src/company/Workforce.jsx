@@ -1,3 +1,4 @@
+import {fieldModes} from "../../business-server/operations.mjs";
 import {BranchCalendar,AttendanceReport} from "./BranchCalendar";
 import {useState} from "react";
 import {allowed,controls,workModes,hoursWorked,leaveDefaults,leaveDays} from "../../business-server/companyPolicy.mjs";
@@ -70,9 +71,9 @@ function Clock({rows,office,save,shift}){
     const input={action:"clock",direction,branch:office.id,mode,visit};
     setError("");setWaiting(true);
     try{
-      if(direction==="in"&&mode==="Office"&&office.radius){
+      if(direction==="in"&&(fieldModes.includes(mode)||mode==="Office"&&office.radius)){
         const {coords}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{timeout:10000,enableHighAccuracy:true}));
-        input.latitude=coords.latitude;input.longitude=coords.longitude;
+        input.accuracy=coords.accuracy;input.latitude=coords.latitude;input.longitude=coords.longitude;
       }
       await save(input,setError);
     }catch{setError("Location unavailable. Allow location access and try again.");}
@@ -88,6 +89,7 @@ function Clock({rows,office,save,shift}){
       <select aria-label="Work location" value={mode} onChange={e=>setMode(e.target.value)}>{workModes.map(m=><option key={m}>{m}</option>)}</select>
       {mode==="Site visit"&&<select required name="visit" aria-label="Today's site visit"><option value="">{visits.length?"Choose visit":"No visits today"}</option>{visits.map(v=><option key={v.id} value={v.id}>{v.title}</option>)}</select>}
       <button className="co-primary" disabled={waiting}>Check in</button>
+      {fieldModes.includes(mode)&&<small>Check-in saves a rounded GPS point and accuracy for your attendance record.</small>}
       {mode==="Office"&&!!office.radius&&<small>Checks your location within {office.radius} m. Coordinates are not saved.</small>}
     </form>}
     {error&&<p role="alert">{error}</p>}

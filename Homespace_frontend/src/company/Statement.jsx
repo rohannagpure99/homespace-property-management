@@ -21,15 +21,23 @@ export default function Statement({rows,save}){
       setLines(parsed);
     }catch{report("Check the file. Use plain values and decimal amounts without thousands separators.");}
   }
+  const receipts=new Map(rows.filter(r=>r.kind==="Payment").map(r=>[r.id,r]));
+  const references=new Set(rows.flatMap(r=>[r.reference,...(r.transfers||[]).map(v=>v.reference)]).filter(Boolean).map(v=>v.toLowerCase()));
+  const seen=new Set(),duplicates=new Set();
+  for(const line of lines)for(const key of ["ref:"+line.reference.toLowerCase(),"id:"+line.receipt]){
+    if(seen.has(key))duplicates.add(key);
+    seen.add(key);
+  }
   return <details className="co-card wf-panel"><summary>Match bank statement</summary>
     <p>CSV header · reference,amount,receipt</p>
     <small>Use the receipt ID shown below. Only confirmed matches are saved.</small>
     <input type="file" aria-label="Statement CSV" accept=".csv" onChange={load}/>
     {error&&<p role="alert">{error}</p>}
     <div className="wf-scroll">{lines.map(({reference,amount,receipt},i)=>{
-      const r=rows.find(v=>v.kind==="Payment"&&v.id===receipt);
+      const r=receipts.get(receipt);
       const issue=!r?"Unknown receipt":r.matched?"Already reconciled":r.cents!==Math.round(Number(amount)*100)?"Amount mismatch":
-        lines.some((v,j)=>i!==j&&(v.reference.toLowerCase()===reference.toLowerCase()||v.receipt===receipt))?"Duplicate line":"";
+        references.has(reference.toLowerCase())?"Reference in use":
+        duplicates.has("ref:"+reference.toLowerCase())||duplicates.has("id:"+receipt)?"Duplicate line":"";
       return <div className="wf-line" key={i}><span>{reference} · {rupees(Math.round(Number(amount)*100))}<small>{r?.title||receipt}</small></span>
         {issue||<button onClick={()=>save({action:"matchPayment",id:r.id,branch:r.branch,reference,amount},report)}>Confirm match</button>}</div>;
     })}</div>

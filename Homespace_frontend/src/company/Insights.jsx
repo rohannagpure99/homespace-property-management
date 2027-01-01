@@ -69,7 +69,7 @@ export function Agenda({rows,page,company,people}){
   const [consent,confirm]=useState(false);
   const messaging=["WhatsApp","Email marketing"].includes(page);
   const items=rows.filter(r=>{
-    if(messaging)return notices[r.kind];
+    if(messaging)return r.kind!=="Meeting"&&notices[r.kind];
     if(r.kind==="Payment")return false;
     if(page==="Calendar")return r.due&&(!day||r.due===day);
     if(page==="Follow-ups")return r.kind==="Task"&&r.state==="Open";

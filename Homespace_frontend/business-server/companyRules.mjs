@@ -1,3 +1,4 @@
+import {invoiceTax} from "./indianTax.mjs";
 import {allowed,financial,belongs} from "./companyPolicy.mjs";
 export const plans = {
   Starter: {price:999, seats:5}, Professional:{price:2999,seats:20}, Business:{price:5999,seats:50}
@@ -24,6 +25,12 @@ export function validate(value,message="Access denied.",status=403) {
 export function field(value,label,max=120) {
   validate(typeof value==="string" && value.trim() && value.length<=max && !/[\u0000-\u001f]/.test(value),"Check "+label+".",400);
   return value.trim();
+}
+export function contactKey(value){
+  const v=String(value||"").trim().toLowerCase();
+  if(v.includes("@"))return v;
+  const number=v.replace(/[ ().-]/g,"");
+  return /^(?:0|\+?91)?[6-9]\d{9}$/.test(number)?"+91"+number.slice(-10):number;
 }
 export function emailOf(value) {
   const email=field(value,"email",200).toLowerCase();
@@ -159,6 +166,7 @@ export function applyAction(data,actor,input,uid) {
     validate(active && canChange(actor,active));
     const {kind}=active;
     const next=input.state;
+    if(kind==="Visit"&&active.arrived&&!active.departed)validate(false,"Check out of this site visit first.",409);
     if(kind==="Visit"&&next==="Scheduled")validate(!rows.some(r=>r.kind==="Visit"&&r.state==="Scheduled"&&r.due===active.due&&r.time===active.time&&(r.client===active.client||(active.assignee&&r.assignee===active.assignee))),"This appointment conflicts with another visit.",409);
     validate(stages[kind].includes(next) && next!==active.state,"Choose another status.",400);
     if(kind==="Invoice") {
@@ -179,7 +187,9 @@ export function applyAction(data,actor,input,uid) {
       }
     }
     if(kind==="Lead") {
-      if(["Lost","Won"].includes(next)){active.callback="";active.visitRequested=false;}
+      if(next==="Won")active.wonOn=active.wonOn||today();
+      else delete active.wonOn;
+      if(["Lost","Won"].includes(next)){delete active.escalation;active.callback="";active.visitRequested=false;}
       if(next==="Lost") active.reason=field(input.reason,"loss reason",300);
       else delete active.reason;
       for(const task of rows.filter(r=>r.lead===active.id && r.state==="Open")) {
@@ -247,7 +257,9 @@ export function applyAction(data,actor,input,uid) {
   if(kind==="Invoice"&&input.taxRate){
     validate(/^\d{1,3}(\.\d{1,2})?$/.test(input.taxRate)&&+input.taxRate<=100,"Enter a tax rate from 0 to 100.",400);
     row.taxRate=Number(input.taxRate);
-    row.taxCents=Math.round(row.cents*Math.round(row.taxRate*100)/10000);
+    validate(!input.taxScope||["local","inter","unknown"].includes(input.taxScope),"Choose a valid tax jurisdiction.",400);
+    row.taxScope=input.taxScope||"unknown";
+    row.taxCents=invoiceTax(row.cents,row.taxRate,row.taxScope);
     row.cents+=row.taxCents;
   }
   if(["Request","Visit","Invoice","Lead"].includes(kind)) {
@@ -282,7 +294,7 @@ export function applyAction(data,actor,input,uid) {
       row.demo=!!source.demo;
       log("Converted enquiry to lead",source.id);
     }
-    validate(row.contact.length>=6 && !rows.some(r=>openLead(r) && r.contact===row.contact),"Invalid or duplicate active lead.",409);
+    validate(row.contact.length>=6 && !rows.some(r=>openLead(r) && contactKey(r.contact)===contactKey(row.contact)),"Invalid or duplicate active lead.",409);
     row.source=field(input.source,"source");
     if(input.campaign){
       validate(["Admin","Manager"].includes(actor.role)&&rows.some(r=>r.kind==="Campaigns"&&r.branch===branch&&r.id===input.campaign&&r.state==="Active"),"Choose an active campaign.",400);

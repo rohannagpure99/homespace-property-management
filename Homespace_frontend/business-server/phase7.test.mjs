@@ -39,6 +39,13 @@ export function exerciseRoles(t){
   save(admin,{action:"rent",id:agreement,due});
   save(admin,{action:"stage",id:last(),state:"Paid"});
   assert.equal(view(owner).clientDesk.find(r=>r.page==="Rental income").cents,800000);
+  const payout={action:"ownerSettlement",id:view(owner).clientDesk.find(r=>r.page==="Rental income").id,fee:"500",reference:"TEST-001"};
+  assert.throws(()=>save(tenant,payout));
+  assert.throws(()=>save(admin,{...payout,fee:"8001"}));
+  save(admin,payout);
+  assert.throws(()=>save(admin,payout));
+  assert.equal(view(owner).clientDesk.find(r=>r.id===payout.id).settlement.net,750000);
+  assert.equal(view(tenant).rows.find(r=>r.id===payout.id).settlement,undefined);
   assert.equal(view(owner).clientDesk.length,3);
   assert.deepEqual(view(invite("Owner","Otherowner")).clientDesk,[]);
   assert.ok(view(tenant).rows.some(r=>r.kind==="Invoice"&&r.state==="Paid"));

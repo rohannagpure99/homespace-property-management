@@ -1,3 +1,6 @@
+import {books} from "./books.mjs";
+import {bank} from "./bank.mjs";
+import {report} from "./finance.mjs";
 import {processReminders} from "./reminderQueue.mjs";
 import {createHash} from "node:crypto";
 import {accounts} from "./companyAccounts.mjs";
@@ -202,6 +205,15 @@ export function companyApi(store,{production=false,identity=platformUser,deliver
           };
         }
         return send(await processReminders(store,session,body,providers));
+      }
+      if(route==="/bank")return send(await bank(store,session,body));
+      if(route==="/books"){
+        const {data,user}=store.auth(session);
+        return send(books(data,user,body));
+      }
+      if(route==="/profit"){
+        const {data,user}=store.auth(session);
+        return send(report(data,user,body));
       }
       if(route==="/security")return send(store.security(session,body));
       if(route==="/document")return send(store.documentFile(session,body.id));

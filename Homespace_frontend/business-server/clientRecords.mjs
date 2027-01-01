@@ -17,8 +17,8 @@ export function clientRecords(data,user){
     if(owner&&r.kind==="Invoice"&&r.owner===user.id&&leases.some(l=>l.id===r.agreement))page="Rental income";
     if(!page)return [];
     const property=properties.get(r.property);
-    return [{page,id:r.id,title:r.kind==="Enquiries"?r.details:r.kind==="Bookings"?property?.title||"Booking":r.title,
-      location:r.kind==="Property"?r.location:r.kind==="Bookings"?null:property?.title,
+    return [{page,settlement:page==="Rental income"?r.settlement:undefined,id:r.id,title:r.kind==="Enquiries"?r.details:r.kind==="Bookings"?property?.title||"Booking":r.title,
+      repair:r.kind==="Maintenance"&&r.repair?{due:r.repair.due,note:r.repair.note}:undefined,location:r.kind==="Property"?r.location:r.kind==="Bookings"?null:property?.title,
       state:r.state,start:r.start,due:r.due,cents:r.cents,paid:r.paidCents,returned:r.returnedCents,
       demo:!!(r.demo||property?.demo)}];
   });

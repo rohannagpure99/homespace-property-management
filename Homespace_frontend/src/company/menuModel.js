@@ -35,8 +35,9 @@ export function navigationFor(items) {
   })).filter(group => group.links.length);
 }
 
-export const notices={Lead:"Lead assignment",Visit:"Site visit",Task:"Follow-up",Bookings:"Booking",Payment:"Payment receipt",Invoice:"Payment reminder",Agreements:"Lease expiry",Reminders:"Reminder",Campaigns:"Campaign"};
+export const notices={Meeting:"Team meeting",Lead:"Lead assignment",Visit:"Site visit",Task:"Follow-up",Bookings:"Booking",Payment:"Payment receipt",Invoice:"Payment reminder",Agreements:"Lease expiry",Reminders:"Reminder",Campaigns:"Campaign"};
 export function activeNotice(r) {
+  if(r.kind==="Meeting")return r.due>=today()&&Date.parse(r.due+"T"+r.hour+":00+05:30")>=Date.now();
   if(r.kind==="Payment")return false;
   if(["Documents","Agreements"].includes(r.kind))return r.state!=="Ended"&&Date.parse(r.due)-Date.parse(today())<=30*86400000;
   if(r.kind==="Enquiries")return r.state!=="Closed"&&r.due<=today();

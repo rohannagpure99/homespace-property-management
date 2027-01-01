@@ -1,7 +1,7 @@
 import {allowed,belongs} from "./companyPolicy.mjs";
 import {canRead,field,outsiders,today,validate} from "./companyRules.mjs";
 
-const actions=new Set(["approveSalary","bookingPayment","autoRent","roster","salary","milestone","visitTime","feedback","refund","matchPayment","occupancy","commission"]);
+const actions=new Set(["ownerSettlement","approveCommission","milestoneBill","maintenanceUpdate","approveSalary","bookingPayment","autoRent","roster","salary","milestone","visitTime","feedback","refund","matchPayment","occupancy","commission"]);
 const clock=v=>/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
 function cents(value){
   validate(/^\d{1,9}(\.\d{1,2})?$/.test(String(value)),"Enter a non-negative amount with up to two decimals.",400);
@@ -51,16 +51,42 @@ export function work(data,user,input,uid,date){
       const month=input.month;
       validate(/^\d{4}-(0[1-9]|1[0-2])$/.test(month)&&month<=day.slice(0,7),"Select a current or past month.",400);
       const base=cents(input.base),bonus=cents(input.bonus||0),deductions=cents(input.deductions||0);
-      const net=base+bonus-deductions;
+      const allowance=cents(input.allowance||0);
+      const net=base+allowance+bonus-deductions;
       validate(base>0&&net>=0,"Check earnings and deductions.",400);
       const slips=data.slips??=[];
       validate(!slips.some(s=>s.employee===employee&&s.month===month),"Payslip already issued.",409);
-      slips.unshift({id:uid(),branch,employee,name:p.name,month,base,bonus,deductions,net,pending:!owner,preparedBy:user.id,issued:owner?day:null});
-      audit("Issued payslip for "+month);
+      slips.unshift({id:uid(),branch,employee,name:p.name,month,base,allowance,bonus,deductions,net,employeeCode:p.profile?.employeeId,designation:p.profile?.designation,pending:!owner,preparedBy:user.id,issued:owner?day:null});
+      audit((owner?"Issued payslip for ":"Submitted payroll for ")+month);
     }
     return true;
   }
   validate(row);
+  if(action==="ownerSettlement"){
+    validate(allowed(user,"Manage payments")&&row.kind==="Invoice"&&row.state==="Paid"&&row.owner&&row.agreement&&!row.settlement);
+    const fee=cents(input.fee);
+    validate(fee<row.cents,"Fee must be less than collected rent.",400);
+    const reference=field(input.reference,"bank reference",80);
+    validate(!data.rows.some(r=>r.settlement?.reference.toLowerCase()===reference.toLowerCase()),"Payout already recorded.",409);
+    row.settlement={fee,net:row.cents-fee,reference,day};
+  }
+  if(action==="approveCommission"){
+    validate(owner&&row.kind==="Commissions"&&row.state==="Due"&&!row.approvedBy);
+    row.approvedBy=user.id;row.approvedOn=day;
+  }
+  if(action==="maintenanceUpdate"){
+    validate(manage&&row.kind==="Maintenance"&&row.state==="Open");
+    row.repair={vendor:field(input.vendor,"provider"),due:date(input.due),note:field(input.note,"service note",500)};
+  }
+  if(action==="milestoneBill"){
+    const m=row.milestones?.[Number(input.index)];
+    validate(row.kind==="Project"&&m&&allowed(user,"Manage payments")&&m.progress===100&&!m.invoice&&!row.demo);
+    validate(data.people.some(p=>p.id===input.client&&p.role==="Customer"&&p.enabled&&!p.demo&&belongs(p,branch)));
+    const value=cents(input.amount);
+    validate(value>0);
+    m.invoice=uid();
+    data.rows.unshift({id:m.invoice,kind:"Invoice",project:id,branch,client:input.client,title:row.title+" · "+m.title,state:"Due",cents:value,due:date(input.due),created:day});
+  }
   if(action==="autoRent"){
     validate(row.kind==="Agreements"&&row.state==="Active"&&allowed(user,"Manage payments"));
     row.autoRent=input.enabled===true;
@@ -78,7 +104,7 @@ export function work(data,user,input,uid,date){
       row.feedback=field(input.feedback,"feedback",500);
     }else{
       const due=date(input.due),time=input.time;
-      validate(row.state==="Scheduled"&&clock(time)&&due>=day,"Check visit date and time.",400);
+      validate(row.state==="Scheduled"&&!row.arrived&&clock(time)&&due>=day,"Check visit date and time.",400);
       validate(!data.rows.some(r=>r.kind==="Visit"&&r.id!==id&&r.state==="Scheduled"&&r.time===time&&r.due===due&&(r.client===row.client||(row.assignee&&r.assignee===row.assignee))),"This slot is already booked.",409);
       row.due=due;
       row.time=time;
@@ -87,7 +113,7 @@ export function work(data,user,input,uid,date){
   if(["refund","bookingPayment","matchPayment"].includes(action)){
     validate(allowed(user,"Manage payments"));
     const reference=field(input.reference,"bank reference",80);
-    validate(!data.rows.some(r=>r.reference?.toLowerCase()===reference.toLowerCase()||r.transfers?.some(t=>t.reference.toLowerCase()===reference.toLowerCase())),"Reference already recorded.",409);
+    validate(!data.rows.some(r=>r.reference?.toLowerCase()===reference.toLowerCase()||r.transfers?.some(t=>t.reference?.toLowerCase()===reference.toLowerCase())),"Reference already recorded.",409);
     if(action==="matchPayment"){
       validate(row.kind==="Payment"&&!row.matched&&cents(input.amount)===row.cents,"Amount mismatch or already reconciled.",409);
       row.matched=day;row.reference=reference;
@@ -107,6 +133,10 @@ export function work(data,user,input,uid,date){
   if(action==="occupancy"){
     validate(manage&&row.kind==="Agreements"&&row.state==="Active"&&!row.movedOut);
     const due=date(input.due);
+    if(input.meter||input.keys||input.condition){
+      validate(input.meter==="on"&&input.keys==="on"&&input.condition==="on");
+      row[row.movedIn?"exitChecks":"entryChecks"]={date:due,by:user.name,meter:true,keys:true,condition:true};
+    }
     validate(due>=row.start&&due<=day,"Check occupancy date.",400);
     if(row.movedIn){
       const returned=cents(input.returned||0);
@@ -118,14 +148,17 @@ export function work(data,user,input,uid,date){
     }
   }
   if(action==="commission"){
-    validate(row.kind==="Payment"&&allowed(user,"Manage payments")&&!row.commissionId);
-    const p=data.people.find(p=>p.id===input.employee&&p.enabled&&belongs(p,branch)&&["Manager","Agent"].includes(p.role));
+    validate(row.kind==="Payment"&&allowed(user,"Manage payments")&&(!row.commissionId||row.allocations));
+    const p=data.people.find(p=>p.id===input.employee&&p.enabled&&belongs(p,branch)&&["Manager","Agent","Telecaller","Team Leader"].includes(p.role));
     const rate=p?.profile?.commission;
     validate(rate>0&&rate<=100,"Set a commission percentage on the employee profile first.",400);
     const amount=Math.round(row.cents*rate/100);
     validate(amount>0,"Commission rounds to zero.",400);
+    const allocations=row.allocations??=[];
+    validate(!allocations.some(a=>a.employee===p.id)&&allocations.reduce((v,a)=>v+a.amount,0)+amount<=row.cents,"Duplicate allocation or receipt limit exceeded.",409);
     row.commissionId=uid();
-    data.rows.unshift({kind:"Commissions",id:row.commissionId,employee:p.id,title:row.title+" · "+rate+"%",branch,created:day,due:day,state:"Due",cents:amount,demo:!!row.demo});
+    allocations.push({id:row.commissionId,employee:p.id,amount,rate});
+    data.rows.unshift({kind:"Commissions",id:row.commissionId,employee:p.id,payment:row.id,title:row.title+" · "+p.role+" · "+rate+"%",branch,created:day,due:day,state:"Due",cents:amount,demo:!!row.demo});
   }
   audit(action+" · "+row.title);
   return true;

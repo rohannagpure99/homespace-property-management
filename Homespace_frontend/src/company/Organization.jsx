@@ -69,23 +69,23 @@ export function FormButton({label,title,save,build,children,primary,drawer,submi
   </>;
 }
 
-export function Invite({jobs,office,people,user,save,clientRole,mail}){
+export function Invite({jobs,office,people,user,save,clientRole,mail,candidate}){
   const t=useText();
   if(!allowed(user,"Create employee")||office.enabled===false||(clientRole&&user.role!=="Admin"))return null;
   const roles=user.role==="Manager"?["Agent"]:["Manager","Agent","Team Leader","Telecaller","Accountant",...(user.role==="Admin"?["HR"]:[]),...(user.role==="Admin"&&user.id===people[0]?.id?["Admin"]:[])];
   const managers=people.filter(p=>belongs(p,office.id)&&p.enabled&&p.role==="Manager");
-  return <FormButton label={clientRole?"Add "+clientRole:"Add Employee"} drawer primary icon={<UserPlus size={16}/>}
+  return <FormButton label={candidate?"Invite hire":clientRole?"Add "+clientRole:"Add Employee"} drawer primary icon={<UserPlus size={16}/>}
     steps={clientRole?null:["Contact details","Employment","Territory and sales"]}
     submit={mail?"Send invitation":"Create invitation"} save={save}
-    build={({name,email,role,...profile})=>({action:"invite",branch:office.id,name,email,role:clientRole||role,profile,delivery:mail?"email":"manual"})}>
+    build={({name,email,role,...profile})=>({action:"invite",candidate:candidate?.id,branch:office.id,name,email,role:clientRole||role,profile,delivery:mail?"email":"manual"})}>
     <><p className="hs-location"><Building2 size={18}/>{t("Branch")} · {office.name}</p>
-    <Fields schema={[["name",t("Full name"),"text",true],["email",t("Email"),"email",true]]}/>
+    <Fields defaults={candidate||{}} schema={[["name",t("Full name"),"text",true],["email",t("Email"),"email",true]]}/>
     {clientRole&&<small>{mail?"An invitation will be emailed automatically.":"Share the private invitation after saving."}</small>}</>
     {!clientRole&&<>
-      <Fields schema={[["role",t("Role"),roles.map(id=>({id,name:t(id==="Admin"?"Company Super Admin":id)})),true],["phone","Mobile","tel"],
+      <Fields defaults={{joined:candidate?.start}} schema={[["role",t("Role"),roles.filter(id=>!candidate||id!=="Admin").map(id=>({id,name:t(id==="Admin"?"Company Super Admin":id)})),true],["phone","Mobile","tel"],
         ["manager","Reporting manager",managers],["joined","Joining date","date"],
         ["photo","Photo URL (HTTPS)","url"]]}/>
-      <JobFields jobs={jobs}/>
+      <JobFields candidate={candidate} jobs={jobs}/>
       <small>Staff create a password from the invitation. HR or Super Admin then approves access.</small>
     </>}
     {!clientRole&&<>
@@ -182,15 +182,15 @@ const standardJobs={
   Marketing:["Marketing Executive","Marketing Manager"]
 };
 
-function JobFields({jobs=[]}){
+function JobFields({jobs=[],candidate}){
   const departments=new Map(Object.entries(standardJobs));
-  for(const {department,designation} of jobs)departments.set(department,[...new Set([...(departments.get(department)||[]),designation])]);
-  const [department,choose]=useState("");
+  for(const {department,designation} of candidate?[...jobs,{department:candidate.department,designation:candidate.job}]:jobs)departments.set(department,[...new Set([...(departments.get(department)||[]),designation])]);
+  const [department,choose]=useState(candidate?.department||"");
   return <div className="co-fields">
     <label>Department<select required name="department" value={department} onChange={e=>choose(e.target.value)}>
       <option value="">Select department</option>{[...departments.keys()].map(d=><option key={d}>{d}</option>)}
     </select></label>
-    <label>Designation<select key={department} name="designation" disabled={!department} required defaultValue="">
+    <label>Designation<select key={department} name="designation" disabled={!department} required defaultValue={candidate?.job||""}>
       <option value="">Select designation</option>{departments.get(department)?.map(d=><option key={d}>{d}</option>)}
     </select></label>
   </div>;
